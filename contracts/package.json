@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "compile": "node scripts/compile.mjs",
-    "deploy": "node scripts/deploy-factory.mjs"
+    "deploy": "node scripts/deploy-factory.mjs",
+    "verify": "node scripts/verify.mjs"
   },
   "devDependencies": {
     "solc": "0.8.30",
