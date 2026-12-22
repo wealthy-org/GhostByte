@@ -13,12 +13,13 @@ function anvilBinary() {
   return wrapper.resolve(`@foundry-rs/anvil-${os}-${arch}/bin/anvil${os === "win32" ? ".exe" : ""}`);
 }
 
-export async function startChain(port: number) {
-  const node = spawn(anvilBinary(), ["--port", String(port), "--silent"]);
+export async function startChain(port: number, chainId: number = foundry.id) {
+  const node = spawn(anvilBinary(), ["--port", String(port), "--chain-id", String(chainId), "--silent"]);
+  const local = { ...foundry, id: chainId };
   const transport = http(`http://127.0.0.1:${port}`);
-  const reader = createPublicClient({ chain: foundry, transport, pollingInterval: 100 });
-  const wallet = createWalletClient({ chain: foundry, transport });
-  const test = createTestClient({ chain: foundry, mode: "anvil", transport });
+  const reader = createPublicClient({ chain: local, transport, pollingInterval: 100 });
+  const wallet = createWalletClient({ chain: local, transport });
+  const test = createTestClient({ chain: local, mode: "anvil", transport });
   for (let i = 0; i < 100; i++) {
     try { await test.getAutomine(); break; } catch { await new Promise((r) => setTimeout(r, 100)); }
   }

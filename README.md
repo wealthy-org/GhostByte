@@ -21,6 +21,7 @@ pnpm dev                 # web on :3000, API on :4000
 | `pnpm contracts:deploy` | Deploy the factory (needs `DEPLOYER_PRIVATE_KEY`) |
 | `pnpm contracts:verify` | Verify the factory source on the explorer |
 | `pnpm alerts:worker` | Watch addresses from `WATCH_ADDRESSES` |
+| `pnpm test:e2e` | Browser tests on a local chain (first run `pnpm exec playwright install chromium`; run `pnpm build` again afterwards) |
 
 ## Deploy to Vercel
 
