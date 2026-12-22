@@ -1,10 +1,11 @@
-import { Features } from "@/components/landing/features";
+import { BlockTape } from "@/components/landing/block-tape";
 import { Footer } from "@/components/landing/footer";
 import { Header } from "@/components/landing/header";
 import { Hero } from "@/components/landing/hero";
-import { LiveStrip } from "@/components/landing/live-strip";
-import { CallToAction, Community, Faq, Roadmap, Rules, Security } from "@/components/landing/more";
-import { Journey, Statement } from "@/components/landing/story";
+import { Lifecycle } from "@/components/landing/lifecycle";
+import { ModuleIndex } from "@/components/landing/module-index";
+import { CallToAction, Faq, Honest } from "@/components/landing/more";
+import { RiskLab } from "@/components/landing/risk-lab";
 
 export default function Home() {
   return (
@@ -12,14 +13,11 @@ export default function Home() {
       <Header />
       <main className="overflow-x-clip">
         <Hero />
-        <LiveStrip />
-        <Statement />
-        <Features />
-        <Journey />
-        <Rules />
-        <Community />
-        <Security />
-        <Roadmap />
+        <BlockTape />
+        <Lifecycle />
+        <RiskLab />
+        <ModuleIndex />
+        <Honest />
         <Faq />
         <CallToAction />
       </main>

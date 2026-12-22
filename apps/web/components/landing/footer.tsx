@@ -27,7 +27,10 @@ export function Footer() {
         {COLUMNS.map((c) => <nav key={c.title} aria-label={c.title}><h3 className="mb-4 font-bold">{c.title}</h3><ul className="space-y-2.5">{c.items.map((m) => <li key={m.href}><Link href={m.href} className={link}>{m.label}</Link></li>)}</ul></nav>)}
         <nav aria-label="Resources"><h3 className="mb-4 font-bold">Resources</h3><ul className="space-y-2.5">{RESOURCES.map(([label, href]) => <li key={label}>{href.startsWith("/") ? <Link href={href} className={link}>{label}</Link> : <a href={href} target="_blank" rel="noreferrer" className={`${link} !inline-flex items-center gap-1.5`}>{label}<ExternalLink className="size-3" /></a>}</li>)}</ul></nav>
       </div>
-      <motion.p aria-hidden initial={{ opacity: 0, y: 40 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.9 }} className="bg-gradient-to-b from-neon/25 to-transparent bg-clip-text text-center font-display text-[13vw] leading-none font-bold tracking-wider text-transparent select-none xl:text-[10rem]">GHOSTBYTE</motion.p>
+      <div aria-hidden className="group relative select-none" onPointerMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); e.currentTarget.style.setProperty("--x", `${e.clientX - r.left}px`); e.currentTarget.style.setProperty("--y", `${e.clientY - r.top}px`); }}>
+        <motion.p initial={{ opacity: 0, y: 60 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.9 }} className="outline-text text-center font-display text-[15.5vw] leading-none font-bold">GHOSTBYTE</motion.p>
+        <p className="absolute inset-0 text-center font-display text-[15.5vw] leading-none font-bold text-neon opacity-0 transition-opacity [mask-image:radial-gradient(180px_circle_at_var(--x)_var(--y),#000,transparent)] group-hover:opacity-100">GHOSTBYTE</p>
+      </div>
       <div className="border-t border-line">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-5 text-xs text-mute">
           <p>2026 GHOSTBYTE. Pre-launch and unaudited. Nothing here is financial advice.</p>
