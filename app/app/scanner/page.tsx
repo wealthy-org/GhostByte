@@ -1,0 +1,68 @@
+"use client";
+import { motion } from "motion/react";
+import { BellPlus, Download, ExternalLink, ScanSearch, Sparkles } from "lucide-react";
+import { useState } from "react";
+import { FindingRow, Gauge, ScanForm, useScan } from "@/components/scan-view";
+import { NO_WATCHED, track, useStored, type Watched } from "@/components/storage";
+import { useToast } from "@/components/toast";
+import { Button, Empty, PageHeader, Panel, api } from "@/components/ui";
+import { EXPLORER, short } from "@/lib/chain";
+import type { ScanReport } from "@/lib/scan";
+
+export default function Scanner() {
+  const { report, loading, error, run } = useScan();
+  return (
+    <>
+      <PageHeader icon={ScanSearch} title="Ghost AI Scanner" text="Deterministic on-chain checks pinned to one block, with plain-language explanations." />
+      <ScanForm run={run} loading={loading} error={error} />
+      {report ? <Report key={report.id + report.scannedAt} report={report} /> : !loading && <Panel><Empty icon={ScanSearch} title="No report yet">Paste a Robinhood Chain Testnet token address to get started.</Empty></Panel>}
+    </>
+  );
+}
+
+function Report({ report: r }: { report: ScanReport }) {
+  const [text, setText] = useState<string[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [watched, setWatched] = useStored<Watched[]>("watched", NO_WATCHED);
+  const toast = useToast();
+  const watching = watched.some((w) => w.address.toLowerCase() === r.address.toLowerCase());
+
+  const explain = async () => {
+    setBusy(true);
+    try { setText((await api<{ paragraphs: string[] }>("/api/ai/explain", { scanId: r.id })).paragraphs); }
+    catch (e) { toast((e as Error).message, "error"); }
+    setBusy(false);
+  };
+  const watch = () => {
+    setWatched((list) => [...list, { address: r.address, name: r.token.symbol ?? short(r.address), snapshot: { owner: r.owner, supply: r.token.totalSupply, codeHash: r.codeHash, paused: r.paused, score: r.score, block: r.blockNumber } }]);
+    track("watch"); toast("Added to watchlist.", "success");
+  };
+  const download = () => {
+    const url = URL.createObjectURL(new Blob([JSON.stringify(r, null, 2)], { type: "application/json" }));
+    Object.assign(document.createElement("a"), { href: url, download: `ghostbyte-${r.id}.json` }).click();
+    URL.revokeObjectURL(url);
+  };
+  const supply = r.token.totalSupply && r.token.decimals !== null ? (BigInt(r.token.totalSupply) / 10n ** BigInt(r.token.decimals)).toLocaleString("en-US") : "Unavailable";
+
+  return (
+    <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="space-y-4">
+      <div className="grid gap-4 md:grid-cols-[16rem_1fr]">
+        <Panel><Gauge score={r.score} /></Panel>
+        <Panel className="min-w-0">
+          <h2 className="text-xl font-bold break-words">{r.token.name ?? "Unnamed contract"} <span className="text-neon">{r.token.symbol}</span></h2>
+          <a href={`${EXPLORER}/address/${r.address}`} target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center gap-1 font-mono text-xs break-all text-mute underline">{r.address}<ExternalLink className="size-3 shrink-0" /></a>
+          <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">{[["Total supply", supply], ["Block", r.blockNumber], ["Block time (UTC)", r.blockTime.replace("T", " ").slice(0, 19)], ["Source verified", r.sourceVerified === null ? "Unavailable" : r.sourceVerified ? "Yes" : "No"], ["Owner", r.owner ? short(r.owner) : "Not exposed"], ["Liquidity", "Unavailable"]].map(([k, v]) => <div key={k} className="min-w-0"><dt className="text-xs text-mute">{k}</dt><dd className="font-mono break-all">{v}</dd></div>)}</dl>
+          <div className="mt-4 flex flex-wrap gap-2"><Button loading={busy} onClick={explain}><Sparkles className="size-4" />Explain</Button><Button variant="ghost" disabled={watching} onClick={watch}><BellPlus className="size-4" />{watching ? "Watching" : "Watch"}</Button><Button variant="ghost" onClick={download}><Download className="size-4" />JSON</Button></div>
+        </Panel>
+      </div>
+      {text && <Panel><h3 className="mb-2 flex items-center gap-2 font-bold"><Sparkles className="size-4 text-neon" />In plain language</h3><p className="mb-3 text-xs text-mute">Template-based summary of the rule results. No external AI model is connected.</p>{text.map((p, i) => <motion.p key={i} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.25 }} className="mb-2 text-sm break-words">{p}</motion.p>)}</Panel>}
+      <div className="space-y-2">{[...r.findings].sort((a, b) => b.weight - a.weight).map((f, i) => <FindingRow key={f.id} finding={f} index={i} />)}</div>
+      <Panel>
+        <h3 className="font-bold">Holder distribution</h3>
+        <p className="mb-3 text-xs text-mute">{r.holders.source}</p>
+        {r.holders.available ? r.holders.top.map((h) => <div key={h.address} className="mb-2"><div className="flex justify-between font-mono text-xs"><span>{short(h.address, 6)}{h.isContract ? " (contract)" : ""}</span><span>{h.share}%</span></div><div className="h-1.5 bg-line"><motion.div className="h-full bg-neon" initial={{ width: 0 }} whileInView={{ width: `${Math.min(100, h.share)}%` }} viewport={{ once: true }} transition={{ duration: 0.9 }} /></div></div>) : <p className="text-sm">Unavailable for this token.</p>}
+      </Panel>
+      <Panel className="text-xs text-mute"><h3 className="mb-2 text-sm font-bold text-white">Sources and limitations</h3>{[...r.sources, ...r.limitations].map((s) => <p key={s}>{s}</p>)}<p className="mt-2 break-all">Code hash: {r.codeHash}</p><p>Scanned: {r.scannedAt}</p></Panel>
+    </motion.div>
+  );
+}
