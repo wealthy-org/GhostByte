@@ -7,16 +7,16 @@ import type { ScanReport } from "@ghostbyte/scanner/scan";
 import { track } from "./storage";
 import { Button, Counter, Panel, api } from "@ghostbyte/ui/ui";
 
-export function useScan() {
+export function useScan(view?: "shield") {
   const [report, setReport] = useState<ScanReport | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const run = useCallback(async (address: string, blockNumber = "") => {
     setLoading(true); setError(""); setReport(null);
-    try { setReport(await api<ScanReport>("/api/scans", { address, blockNumber })); track("scan"); }
+    try { setReport(await api<ScanReport>("/api/scans", { address, blockNumber, view })); track("scan"); }
     catch (e) { setError((e as Error).message); }
     setLoading(false);
-  }, []);
+  }, [view]);
   return { report, loading, error, run };
 }
 

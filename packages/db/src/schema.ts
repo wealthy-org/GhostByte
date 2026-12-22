@@ -32,6 +32,17 @@ export const SCHEMA = [
     chat_id text not null,
     linked_at bigint not null
   )`,
+  `create table if not exists progress (
+    wallet text not null,
+    kind text not null,
+    ref text not null,
+    primary key (wallet, kind, ref)
+  )`,
+  `create table if not exists rate_hits (
+    key text primary key,
+    count integer not null,
+    reset bigint not null
+  )`,
   `create table if not exists watches (
     wallet text not null,
     token text not null,

@@ -5,11 +5,12 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { NO_LAUNCHES, useStored, type LaunchRecord } from "@/components/storage";
 import { useWallet } from "@/components/wallet";
+import { TokenIcon } from "@/components/token-icon";
 import { Button, Empty, Panel, api } from "@ghostbyte/ui/ui";
 import { EXPLORER, short } from "@ghostbyte/shared/chain";
 import type { Launch } from "@ghostbyte/shared/types";
 
-type Row = { token: string; name: string; symbol: string; time: string; txHash: string; status: string };
+type Row = { logo?: string; token: string; name: string; symbol: string; time: string; txHash: string; status: string };
 
 /** Launches saved on this device, plus factory events created by the connected wallet. */
 export function LaunchList() {
@@ -26,7 +27,7 @@ export function LaunchList() {
   for (const e of events) {
     const key = e.token.toLowerCase();
     if (rows.has(key) || (address && e.creator.toLowerCase() === address.toLowerCase())) {
-      rows.set(key, { token: e.token, name: e.name, symbol: e.symbol, time: e.time, txHash: e.txHash, status: e.confirmed ? "Confirmed" : "Pending confirmations" });
+      rows.set(key, { token: e.token, name: e.name, symbol: e.symbol, time: e.time, txHash: e.txHash, logo: (e as Launch & { logo?: string }).logo, status: e.confirmed ? "Confirmed" : "Pending confirmations" });
     }
   }
   const list = [...rows.values()].sort((a, b) => Date.parse(b.time) - Date.parse(a.time));
@@ -42,6 +43,7 @@ export function LaunchList() {
             <AnimatePresence initial={false}>
               {list.map((r, i) => (
                 <motion.li key={r.token} initial={{ opacity: 0, x: -24 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.05 }} className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line py-3 last:border-0">
+                  <TokenIcon address={r.token} image={r.logo} />
                   <span className="min-w-0 flex-1 basis-48">
                     <span className="block truncate font-semibold">{r.name} <span className="text-neon">{r.symbol}</span></span>
                     <span className="block font-mono text-xs text-mute">{short(r.token, 6)}</span>

@@ -3,6 +3,7 @@ import { motion } from "motion/react";
 import { Fuel, SlidersHorizontal } from "lucide-react";
 import { useState } from "react";
 import { track } from "@/components/storage";
+import { LockForm } from "@/components/vesting";
 import { useToast } from "@/components/toast";
 import { Button, Field, PageHeader, Panel, api } from "@ghostbyte/ui/ui";
 import { defaultAllocations, unlockedAt, type Allocation } from "@ghostbyte/shared/simulate";
@@ -69,6 +70,11 @@ export default function Simulator() {
         </svg>
         <input aria-label="Month" type="range" min={0} max={MONTHS} value={month} onChange={(e) => setMonth(+e.target.value)} className="w-full accent-[#03fadb]" />
         <p className="text-sm">Month {month}: <span className="font-mono text-neon">{unlocked.toFixed(1)}%</span> unlocked, about <span className="font-mono">{Math.round((Number(supply || 0) * unlocked) / 100).toLocaleString("en-US")}</span> tokens.</p>
+      </Panel>
+      <Panel className="mt-4">
+        <h2 className="mb-1 font-bold">Lock this schedule on-chain</h2>
+        <p className="mb-3 text-xs text-mute">Uses the vesting vault. Amounts come from the total supply below and your percentages. Fill in a wallet for each share you want to lock.</p>
+        {valid ? <LockForm preset={list.map((a) => ({ label: a.label, beneficiary: "", amount: String(Math.floor((Number(supply || 0) * a.percent) / 100)), cliff: a.cliff, vesting: a.vesting }))} /> : <p className="text-sm text-rose-400">Allocation must add up to 100% first.</p>}
       </Panel>
       <Panel className="mt-4">
         <h2 className="mb-3 flex items-center gap-2 font-bold"><Fuel className="size-5 text-neon" />Deployment gas</h2>

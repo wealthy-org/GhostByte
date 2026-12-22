@@ -24,3 +24,10 @@ export const publicClient = () =>
   createPublicClient({ chain: robinhoodTestnet, transport: http(undefined, { timeout: 12_000, retryCount: 2 }) });
 
 export const short = (value: string, size = 4) => `${value.slice(0, size + 2)}...${value.slice(-size)}`;
+
+// Optional modules. Each stays hidden until its address is set.
+const optional = (value: string | undefined): Address | null => (value && isAddress(value) ? value : null);
+const modules = deployment as { vestingVault?: string; logoRegistry?: string; communityFactory?: string };
+export const VAULT_ADDRESS = optional(process.env.NEXT_PUBLIC_VAULT_ADDRESS || modules.vestingVault);
+export const LOGOS_ADDRESS = optional(process.env.NEXT_PUBLIC_LOGOS_ADDRESS || modules.logoRegistry);
+export const COMMUNITY_ADDRESS = optional(process.env.NEXT_PUBLIC_COMMUNITY_ADDRESS || modules.communityFactory);

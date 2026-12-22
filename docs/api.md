@@ -21,7 +21,11 @@ All endpoints are served under `/api`. Errors return `{ "error": "message" }`. R
 | POST | `/api/ai/draft` | Draft fields from `description` |
 | POST | `/api/ai/explain` | Explain a report: `scanId` |
 | POST | `/api/simulations` | Gas estimate: `name`, `symbol`, `supply` |
-| GET | `/api/launches` | Factory launch events |
+| GET | `/api/launches` | Factory launch events with liquidity, volume and logo |
+| POST | `/api/verify` | Submit source for a GHOSTBYTE contract: `address` |
+| POST | `/api/academy/check` | Check a lesson answer: `id`, `answer` |
+| GET | `/api/progress` | Server account progress (wallet session) |
+| POST | `/api/progress/launches`, `/api/progress/delete` | Count launches, or delete account data (wallet session) |
 | GET | `/api/radar` | Explorer token index |
 
 ## Wallet sign-in

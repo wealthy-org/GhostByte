@@ -20,6 +20,7 @@ export default function Terms() {
         ] },
         { title: "Your responsibility", body: [
           "You review and sign every transaction in your own wallet, and you are responsible for it.",
+          "Vesting locks cannot be undone. Staked tokens, treasury deposits and votes are handled only by the contracts. Anyone can create a community for any token, so check who made it.",
           "You are responsible for the tokens you create, including their names and symbols, and for following the laws that apply to you.",
           "Do not impersonate others, infringe their rights, attempt to defraud anyone, or disrupt the service.",
         ] },

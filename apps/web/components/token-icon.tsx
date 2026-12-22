@@ -22,7 +22,7 @@ const STOCKS: Record<string, Mark> = {
 };
 const WETH = "0x7943e237c7f95da44e0301572d358911207852fa";
 
-export function TokenIcon({ address }: { address: string }) {
+export function TokenIcon({ address, image }: { address: string; image?: string }) {
   const key = address.toLowerCase();
   const logo = STOCKS[key];
   if (logo) {
@@ -32,6 +32,9 @@ export function TokenIcon({ address }: { address: string }) {
       </span>
     );
   }
+  // Set on-chain by the token's launcher. It is their picture, not a verification.
+  // eslint-disable-next-line @next/next/no-img-element
+  if (image) return <img src={image} alt="" title="Logo set by the token's launcher" className="size-9 shrink-0 rounded-full object-cover" />;
   if (key === WETH) return <span className="grid size-9 shrink-0 place-items-center" title="Wrapped Ether: official testnet address"><TokenETH variant="background" size={36} className="rounded-full" /></span>;
   return (
     <span className="grid size-9 shrink-0 place-items-center rounded-full border border-line bg-line/60 text-mute" title="No official logo for this contract address">

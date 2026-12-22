@@ -11,6 +11,7 @@ GHOSTBYTE lets you launch a fixed-supply ERC-20 from your own wallet and check w
 
 - **Launch:** describe a token, review the fields, sign. The token has no owner, no mint and no transfer tax.
 - **Scan:** bytecode and storage checks at one block, each flag with its evidence and limits, plus pooled liquidity.
+- **Build:** vesting, staking, a voted treasury and on-chain logos for any testnet token.
 - **Watch:** Telegram alerts for owner, supply, code and pause changes, and large transfers.
 - **Explain:** plain-language reports by an AI model, with fixed rules as the fallback and as the only source of the score.
 
@@ -37,6 +38,7 @@ pnpm dev                 # web on :3000, API on :4000
 | `pnpm build && pnpm start` | Production build and run |
 | `pnpm contracts:compile` | Regenerate ABI and bytecode |
 | `pnpm contracts:deploy` | Deploy the factory (needs `DEPLOYER_PRIVATE_KEY`) |
+| `pnpm contracts:deploy-modules` | Deploy vesting, logo and community contracts |
 | `pnpm contracts:verify` | Verify the factory source on the explorer |
 | `pnpm alerts:worker` | Watch addresses from `WATCH_ADDRESSES` |
 | `pnpm test:e2e` | Browser tests on a local chain (first run `pnpm exec playwright install chromium`; run `pnpm build` again afterwards) |
@@ -93,12 +95,12 @@ The same pages are available in the app at `/docs`.
 
 | Module | Status | Not included yet |
 |---|---|---|
-| Launch | Wizard, simulation, wallet deploy, local history | On-chain logo storage, source verification |
-| Scanner and Shield | 13 rules, JSON report, Synthra pool liquidity | Source analysis, other DEXs |
-| Simulator | Allocation, vesting preview, gas estimate | On-chain vesting |
-| Radar | Explorer index, factory events, Synthra pool liquidity | Volume |
-| Alerts | In-app checks, console worker, Telegram with large transfers | Discord |
-| Missions, Ghost ID, Academy | Browser storage, signature verification | Server accounts, anti-sybil |
-| Blocks | Fixed supply | Vesting, treasury, governance, staking |
+| Launch | Wizard, simulation, wallet deploy, on-chain logo, automatic source verification | Editing a logo from the UI later |
+| Scanner and Shield | 13 rules, JSON report, liquidity, text review of verified source | Execution traces |
+| Simulator | Allocation, vesting preview, gas estimate, on-chain lock | Revocable vesting |
+| Radar | Explorer index, factory events, liquidity and 24h volume on three DEXs | Price history |
+| Alerts | In-app checks, console worker, Telegram with large transfers | Instant delivery |
+| Missions, Ghost ID, Academy | Browser progress, optional server accounts | Protection against one person using many wallets |
+| Blocks | Fixed supply, vesting, staking, treasury, governance | Audit |
 
 Without an AI key, drafts and explanations come from fixed rules and templates.

@@ -1,6 +1,7 @@
 import { keccak256, parseAbi, type Address, type Hex, type PublicClient } from "viem";
 import { EXPLORER, publicClient } from "@ghostbyte/shared/chain";
-import { DEX, readLiquidity, type Liquidity } from "./liquidity";
+import { reviewSource, type SourceNote } from "./source";
+import { readLiquidity, type Liquidity } from "./liquidity";
 import { runRules, type Facts, type Finding } from "./rules";
 
 const abi = parseAbi([
@@ -21,6 +22,8 @@ export type ScanReport = {
   token: Facts["erc20"]; owner: string | null; paused: boolean | null; score: number; findings: Finding[];
   holders: { available: boolean; source: string; top: Holder[] };
   liquidity: Liquidity;
+  /** Null when no verified source could be read. */
+  sourceReview: { address: string; files: number; notes: SourceNote[] } | null;
   sourceVerified: boolean | null;
   sources: string[]; limitations: string[];
 };
@@ -70,6 +73,8 @@ async function explorer<T>(path: string): Promise<T | null> {
   } catch { return null; }
 }
 
+type Source = { is_verified?: boolean; source_code?: string; file_path?: string; additional_sources?: { file_path: string; source_code: string }[] };
+
 export class ScanError extends Error {}
 
 export async function scanToken(address: Address, atBlock?: bigint): Promise<ScanReport> {
@@ -81,9 +86,16 @@ export async function scanToken(address: Address, atBlock?: bigint): Promise<Sca
 
   const [holderData, contractData, [liquidity]] = await Promise.all([
     explorer<{ items: { address: { hash: string; is_contract: boolean }; value: string }[] }>(`/tokens/${address}/holders`),
-    explorer<{ is_verified?: boolean }>(`/smart-contracts/${address}`),
+    explorer<Source>(`/smart-contracts/${address}`),
     readLiquidity(client, [{ address, decimals: facts.erc20.decimals }], block.number),
   ]);
+  // For proxies, the logic worth reading is the implementation.
+  const target = facts.implementation?.address;
+  const code = target ? await explorer<Source>(`/smart-contracts/${target}`) : contractData;
+  const files = code?.is_verified && code.source_code
+    ? [{ path: code.file_path || "contract", code: code.source_code }, ...(code.additional_sources ?? []).map((s) => ({ path: s.file_path, code: s.source_code }))]
+    : [];
+  const sourceReview = files.length ? { address: target ?? address, files: files.length, notes: reviewSource(files) } : null;
   const supply = BigInt(facts.erc20.totalSupply ?? "0");
   const top = holderData && supply > 0n
     ? holderData.items.slice(0, 5).map((h) => ({ address: h.address.hash, isContract: h.address.is_contract, share: Number((BigInt(h.value) * 10_000n) / supply) / 100 }))
@@ -99,8 +111,9 @@ export async function scanToken(address: Address, atBlock?: bigint): Promise<Sca
     token: facts.erc20, owner: facts.owner, paused: facts.paused, score, findings,
     holders: { available: top.length > 0, source: "Blockscout explorer index (current, not pinned to the scan block)", top },
     liquidity: liquidity!,
+    sourceReview,
     sourceVerified: contractData ? Boolean(contractData.is_verified) : null,
     sources: ["Public RPC: rpc.testnet.chain.robinhood.com", "Explorer API: explorer.testnet.chain.robinhood.com"],
-    limitations: ["Static bytecode matching only. No execution traces or source review.", "Holder data, source status and liquidity do not affect the score.", `Liquidity covers only WETH pools on ${DEX.name}, a third-party DEX. Pool balances are not tradable depth.`, "The public RPC may not serve state for old blocks."],
+    limitations: ["Static bytecode and text matching only. No execution traces, and the source review is not an audit.", "Holder data, source status and liquidity do not affect the score.", "Liquidity covers only WETH pools on the listed third-party DEXs. Pool balances are not tradable depth.", "The public RPC may not serve state for old blocks."],
   };
 }

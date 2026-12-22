@@ -10,6 +10,7 @@ import { ScanError, scanToken } from "@ghostbyte/scanner/scan";
 import { publicClient } from "@ghostbyte/shared/chain";
 import { readSession } from "./auth";
 import { rateLimit } from "./limit";
+import { record } from "./progress";
 
 const MAX_WATCHES = 10;
 let telegram: Telegram | undefined;
@@ -101,6 +102,7 @@ alerts.post("/watches", async (c) => {
   const watches = await c.var.store.listWatches(c.var.wallet);
   if (!watches.some((w) => w.token === token.toLowerCase())) {
     if (watches.length >= MAX_WATCHES) return c.json({ error: `You can watch up to ${MAX_WATCHES} tokens.` }, 400);
+    await record(c, "watch", token);
     try {
       const report = await scanToken(token);
       await c.var.store.saveWatch(c.var.wallet, token, safeName(report.token.symbol ?? report.token.name ?? "Token"), snapshotOf(report));

@@ -2,13 +2,14 @@
 import { AnimatePresence, motion } from "motion/react";
 import { Coins, ArrowLeft, ArrowRight, Check, CircleCheck, ExternalLink, ImagePlus, Rocket, ScanSearch, WandSparkles } from "lucide-react";
 import { useState } from "react";
+import { AfterLaunch } from "@/components/after-launch";
 import { getAddress, parseEventLogs, type Address, type Hex } from "viem";
 import { NO_LAUNCHES, track, useStored, type LaunchRecord } from "@/components/storage";
 import { useToast } from "@/components/toast";
 import { Button, Field, PageHeader, Panel, api } from "@ghostbyte/ui/ui";
 import { errorText, useWallet } from "@/components/wallet";
 import { fixedSupplyToken, tokenFactory } from "@ghostbyte/shared/artifacts";
-import { EXPLORER, FACTORY_ADDRESS, short } from "@ghostbyte/shared/chain";
+import { EXPLORER, FACTORY_ADDRESS, LOGOS_ADDRESS, short } from "@ghostbyte/shared/chain";
 import { runRules } from "@ghostbyte/scanner/rules";
 import { emptyDraft, validateDraft, type TokenDraft } from "@ghostbyte/shared/schema";
 
@@ -119,6 +120,7 @@ export default function Launch() {
                   <motion.div initial={{ scale: 0, rotate: -180 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring" }}><CircleCheck className="mx-auto size-16 text-neon" /></motion.div>
                   <h2 className="mt-3 text-2xl font-bold">{draft.symbol} is live on testnet</h2>
                   <p className="mt-2 font-mono text-xs break-all text-mute">{done.token}</p>
+                  <AfterLaunch token={done.token} image={image} />
                   <div className="mt-5 flex flex-wrap justify-center gap-3">
                     <Button href={`/app/scanner?address=${done.token}`}><ScanSearch className="size-4" />Scan it</Button>
                     <a className="inline-flex items-center gap-2 text-sm underline" href={`${EXPLORER}/tx/${done.hash}`} target="_blank" rel="noreferrer">View transaction<ExternalLink className="size-4" /></a>
@@ -141,7 +143,7 @@ export default function Launch() {
                     <Field label="Total supply" error={show("supply")} hint={`${supplyText} tokens`}><input className="field font-mono" inputMode="numeric" value={draft.supply} onChange={(e) => update("supply", e.target.value.replace(/\D/g, ""))} /></Field>
                   </div>
                   <Field label="Metadata link (optional)" error={show("metadataURI")} hint={FACTORY_ADDRESS ? "Emitted in the factory event." : "Not stored on-chain without a configured factory."}><input className="field" value={draft.metadataURI} onChange={(e) => update("metadataURI", e.target.value.trim())} placeholder="ipfs://..." /></Field>
-                  <label className="flex cursor-pointer items-center gap-3 border border-dashed border-line p-3 text-sm text-mute transition hover:border-neon"><ImagePlus className="size-5 text-neon" />Token logo preview (PNG or JPG, stays in your browser)
+                  <label className="flex cursor-pointer items-center gap-3 border border-dashed border-line p-3 text-sm text-mute transition hover:border-neon"><ImagePlus className="size-5 text-neon" />{LOGOS_ADDRESS ? "Token logo (PNG or JPG). You can store it on-chain after deploying." : "Token logo preview (PNG or JPG, stays in your browser)"}
                     <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; if (!f) return; if (f.size > 1_000_000) return toast("Choose an image under 1 MB.", "error"); const r = new FileReader(); r.onload = () => setImage(String(r.result)); r.readAsDataURL(f); }} />
                   </label>
                   <div className="flex justify-between gap-3"><Button variant="ghost" onClick={() => go(0)}><ArrowLeft className="size-4" />Back</Button><Button onClick={validate}>Validate and simulate<ArrowRight className="size-4" /></Button></div>

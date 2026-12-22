@@ -6,7 +6,8 @@
   "scripts": {
     "compile": "node scripts/compile.mjs",
     "deploy": "node scripts/deploy-factory.mjs",
-    "verify": "node scripts/verify.mjs"
+    "verify": "node scripts/verify.mjs",
+    "deploy-modules": "node scripts/deploy-modules.mjs"
   },
   "devDependencies": {
     "@foundry-rs/anvil": "^1.7.1",

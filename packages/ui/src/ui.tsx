@@ -64,8 +64,19 @@ export const Empty = ({ icon: Icon, title, children }: { icon: React.ElementType
   </div>
 );
 
+/** The wallet session of this tab, sent only to this site's own API. */
+function sessionHeader(url: string): Record<string, string> {
+  if (!url.startsWith("/api/")) return {};
+  try {
+    const session = JSON.parse(sessionStorage.getItem("gb:session") ?? "null") as { token: string; expires: number } | null;
+    return session && session.expires > Date.now() ? { authorization: `Bearer ${session.token}` } : {};
+  } catch { return {}; }
+}
+
 export async function api<T>(url: string, body?: unknown): Promise<T> {
-  const res = await fetch(url, body ? { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) } : { cache: "no-store" });
+  const res = await fetch(url, body
+    ? { method: "POST", headers: { "content-type": "application/json", ...sessionHeader(url) }, body: JSON.stringify(body) }
+    : { cache: "no-store", headers: sessionHeader(url) });
   const data = await res.json().catch(() => ({ error: "Unexpected server response." }));
   if (!res.ok) throw new Error(data.error ?? "Request failed.");
   return data as T;

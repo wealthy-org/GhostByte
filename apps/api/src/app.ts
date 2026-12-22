@@ -1,17 +1,20 @@
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
-import { encodeDeployData, formatEther, isAddress, type PublicClient } from "viem";
+import { encodeDeployData, formatEther, getAddress, hexToString, isAddress, size, slice, type Address, type PublicClient } from "viem";
 import { modelProviders, rulesProvider, safeDraft, type AiProvider } from "@ghostbyte/ai";
 import { getStore } from "@ghostbyte/db";
 import { readExplorerTokens, readLaunches } from "@ghostbyte/indexer";
-import { readLiquidity } from "@ghostbyte/scanner/liquidity";
+import { readLiquidity, type Liquidity } from "@ghostbyte/scanner/liquidity";
+import { readVolume } from "@ghostbyte/scanner/volume";
 import { ScanError, collectFacts, scanToken, type ScanReport } from "@ghostbyte/scanner/scan";
-import { fixedSupplyToken } from "@ghostbyte/shared/artifacts";
-import { FACTORY_ADDRESS, publicClient, robinhoodTestnet as chain } from "@ghostbyte/shared/chain";
+import { fixedSupplyToken, logoRegistry } from "@ghostbyte/shared/artifacts";
+import { FACTORY_ADDRESS, LOGOS_ADDRESS, publicClient, robinhoodTestnet as chain } from "@ghostbyte/shared/chain";
 import { validateDraft } from "@ghostbyte/shared/schema";
 import { alerts } from "./alerts";
 import { auth } from "./auth";
 import { rateLimit } from "./limit";
+import { academy, progress, record } from "./progress";
+import { verifyContract } from "./verify";
 
 const reports = new Map<string, ScanReport>();
 async function findReport(id: string) {
@@ -28,10 +31,46 @@ async function withAi<T>(task: (provider: AiProvider) => Promise<T>): Promise<T>
   return task(rulesProvider);
 }
 
-/** Adds the WETH held in DEX pools to each row, or null when it could not be read. */
-async function withLiquidity<T>(rows: T[], token: (row: T) => string) {
-  const found = await readLiquidity(publicClient() as PublicClient, rows.map((r) => ({ address: token(r) as `0x${string}` })));
-  return rows.map((r, i) => { const l = found[i]!; return { ...r, weth: l.available ? l.weth : null }; });
+const volumes = new Map<string, { expires: number; value: Awaited<ReturnType<typeof readVolume>> }>();
+
+/** Volume needs several log requests, so it is kept for five minutes. */
+async function volumeFor(tokens: Address[], liquidity: Liquidity[]) {
+  const pools = liquidity.flatMap((l, i) => (l.available ? l.pools.map((p) => ({ address: p.address, quote: p.quote, tokenAddress: tokens[i]! })) : []));
+  const key = pools.map((p) => p.address).join();
+  const hit = volumes.get(key);
+  if (hit && hit.expires > Date.now()) return hit.value;
+  const value = await readVolume(publicClient() as PublicClient, pools).catch(() => null);
+  if (!value) return null;
+  if (volumes.size > 20) volumes.clear();
+  volumes.set(key, { expires: Date.now() + 5 * 60_000, value });
+  return value;
+}
+
+/** Adds pooled WETH and 24 hour WETH volume to each row, or null when they could not be read. */
+async function withMarket<T>(rows: T[], token: (row: T) => string) {
+  const tokens = rows.map((r) => getAddress(token(r)));
+  const found = await readLiquidity(publicClient() as PublicClient, tokens.map((address) => ({ address })));
+  const volume = await volumeFor(tokens, found);
+  return rows.map((r, i) => {
+    const l = found[i]!;
+    return {
+      ...r,
+      weth: l.available ? l.weth : null,
+      volume: l.available && volume ? l.pools.reduce((sum, p) => sum + (volume.totals.get(p.address.toLowerCase()) ?? 0), 0) : null,
+    };
+  });
+}
+
+/** The logo each creator stored on-chain for their own token. Only PNG and WebP are passed on. */
+async function withLogos<T extends { token: string; creator: string }>(rows: T[]) {
+  if (!LOGOS_ADDRESS) return rows;
+  const client = publicClient() as PublicClient;
+  return Promise.all(rows.map(async (r) => {
+    const bytes = await client.readContract({ address: LOGOS_ADDRESS!, abi: logoRegistry.abi, functionName: "logoOf", args: [r.token as Address, r.creator as Address] }).catch(() => "0x" as const);
+    if (size(bytes) < 12) return r;
+    const type = slice(bytes, 0, 4) === "0x89504e47" ? "png" : hexToString(slice(bytes, 8, 12)) === "WEBP" ? "webp" : null;
+    return type ? { ...r, logo: `data:image/${type};base64,${Buffer.from(bytes.slice(2), "hex").toString("base64")}` } : r;
+  }));
 }
 const body = async (c: { req: { json(): Promise<unknown> } }) => ((await c.req.json().catch(() => null)) ?? {}) as Record<string, unknown>;
 
@@ -39,6 +78,19 @@ export const app = new Hono().basePath("/api");
 app.use(bodyLimit({ maxSize: 8 * 1024, onError: (c) => c.json({ error: "Request is too large." }, 413) }));
 app.route("/auth", auth);
 app.route("/alerts", alerts);
+app.route("/academy", academy);
+app.route("/progress", progress);
+
+app.post("/verify", rateLimit(10), async (c) => {
+  const address = String((await body(c)).address ?? "");
+  if (!isAddress(address, { strict: false })) return c.json({ error: "Invalid address." }, 400);
+  // The explorer cannot see a local chain, so nothing is sent from a test setup.
+  if (/127\.0\.0\.1|localhost/.test(process.env.NEXT_PUBLIC_RPC_URL ?? "")) return c.json({ error: "Verification needs the public testnet." }, 400);
+  try {
+    const result = await verifyContract(publicClient() as PublicClient, address);
+    return result.status === "unknown" ? c.json({ error: "Only GHOSTBYTE contracts can be verified here." }, 400) : c.json(result);
+  } catch { return c.json({ error: "The explorer did not accept the request. Try again later." }, 502); }
+});
 
 app.get("/chains", (c) => c.json([{ id: chain.id, name: chain.name, rpc: chain.rpcUrls.default.http[0], explorer: chain.blockExplorers.default.url, testnet: true }]));
 
@@ -53,6 +105,7 @@ app.post("/scans", rateLimit(), async (c) => {
     reports.set(report.id, report);
     if (reports.size > 200) reports.delete(reports.keys().next().value!);
     await getStore()?.saveReport(report.id, report).catch((error) => console.error("Report was not saved:", (error as Error).message));
+    await record(c, input.view === "shield" ? "shield" : "scan", address);
     return c.json(report);
   } catch (error) {
     if (error instanceof ScanError) return c.json({ error: error.message }, 404);
@@ -116,6 +169,7 @@ app.post("/simulations", rateLimit(), async (c) => {
     const client = publicClient();
     const data = encodeDeployData({ abi: fixedSupplyToken.abi, bytecode: fixedSupplyToken.bytecode, args: [draft.name, draft.symbol, BigInt(draft.supply) * 10n ** 18n, sender] });
     const [gas, gasPrice, block] = await Promise.all([client.estimateGas({ account: sender, data }), client.getGasPrice(), client.getBlockNumber()]);
+    await record(c, "simulate", draft.symbol);
     return c.json({
       gas: gas.toString(), gasPriceWei: gasPrice.toString(), costEth: formatEther(gas * gasPrice), blockNumber: block.toString(), time: new Date().toISOString(),
       assumptions: ["Direct deployment of the fixed-supply token. A factory launch uses slightly different gas.", "Gas price is read at request time and can change.", "No transaction is sent."],
@@ -124,11 +178,11 @@ app.post("/simulations", rateLimit(), async (c) => {
 });
 
 app.get("/launches", rateLimit(30), async (c) => {
-  try { return c.json({ factory: FACTORY_ADDRESS, updatedAt: new Date().toISOString(), launches: await withLiquidity(await readLaunches(), (l) => l.token) }); }
+  try { return c.json({ factory: FACTORY_ADDRESS, updatedAt: new Date().toISOString(), launches: await withLogos(await withMarket(await readLaunches(), (l) => l.token)) }); }
   catch { return c.json({ error: "Could not read factory events." }, 502); }
 });
 app.get("/radar", rateLimit(30), async (c) => {
-  try { return c.json({ updatedAt: new Date().toISOString(), tokens: await withLiquidity(await readExplorerTokens(), (t) => t.address) }); }
+  try { return c.json({ updatedAt: new Date().toISOString(), tokens: await withMarket(await readExplorerTokens(), (t) => t.address) }); }
   catch { return c.json({ error: "The explorer index is unavailable right now." }, 502); }
 });
 

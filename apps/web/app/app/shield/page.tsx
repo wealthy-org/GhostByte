@@ -9,7 +9,7 @@ import { runRules } from "@ghostbyte/scanner/rules";
 const catalogue = runRules({ bytecode: "0x", implementation: null, proxyKind: null, owner: null, paused: null, erc20: { name: null, symbol: null, decimals: null, totalSupply: null } }).findings;
 
 export default function Shield() {
-  const { report, loading, error, run } = useScan();
+  const { report, loading, error, run } = useScan("shield");
   useEffect(() => { if (report) track("shield"); }, [report]);
   const count = (s: string) => report?.findings.filter((f) => f.status === s).length ?? 0;
   return (

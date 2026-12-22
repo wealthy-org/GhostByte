@@ -56,6 +56,16 @@ Neon Postgres keeps the launch index and scan reports across restarts. Without i
 
 Tables are created automatically on first use. Treat the connection string as a password and never commit it.
 
+## Vesting, logos, staking and governance
+
+The pages stay hidden until their contracts are deployed. Once, with a throwaway testnet key that holds some test ETH:
+
+```bash
+pnpm contracts:deploy-modules
+```
+
+It writes `vestingVault`, `logoRegistry` and `communityFactory` to `contracts/deployments/46630.json`. Commit that file and redeploy the site. To show their source on the explorer, run `pnpm contracts:verify <address> VestingVault` (and `LogoRegistry`, `CommunityFactory`). Pools and treasuries created by users can be verified with `POST /api/verify`.
+
 ## Telegram alerts (optional)
 
 Watchlists are stored in the database and checked on a schedule, so alerts arrive while the site is closed.

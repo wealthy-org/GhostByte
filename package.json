@@ -14,6 +14,7 @@
     "contracts:compile": "pnpm --filter @ghostbyte/contracts compile",
     "contracts:deploy": "pnpm --filter @ghostbyte/contracts run deploy",
     "alerts:worker": "pnpm --filter @ghostbyte/alerts worker",
+    "contracts:deploy-modules": "pnpm --filter @ghostbyte/contracts deploy-modules",
     "contracts:verify": "pnpm --filter @ghostbyte/contracts run verify"
   },
   "devDependencies": {

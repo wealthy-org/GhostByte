@@ -102,7 +102,7 @@ export function createStore(db: Database) {
     /** Removes everything stored about one wallet. */
     async deleteWallet(wallet: string) {
       await migrate();
-      await db.transaction(["watches", "telegram_links", "link_codes", "auth_nonces"].map((table): Statement => [`delete from ${table} where wallet = $1`, [wallet.toLowerCase()]]));
+      await db.transaction(["progress", "watches", "telegram_links", "link_codes", "auth_nonces"].map((table): Statement => [`delete from ${table} where wallet = $1`, [wallet.toLowerCase()]]));
     },
 
     async listWatches<T>(wallet: string): Promise<{ token: string; name: string; snapshot: T }[]> {
@@ -131,6 +131,32 @@ export function createStore(db: Database) {
       await migrate();
       await db.query("update watches set checked_at = $3, snapshot = coalesce($4::jsonb, snapshot) where wallet = $1 and token = $2",
         [wallet, token, Date.now(), snapshot ? JSON.stringify(snapshot) : null]);
+    },
+
+    async addProgress(wallet: string, kind: string, ref: string) {
+      await migrate();
+      // A cap per kind keeps one wallet from filling the table.
+      await db.query(
+        "insert into progress (wallet, kind, ref) select $1, $2, $3 where (select count(*) from progress where wallet = $1 and kind = $2) < 100 on conflict do nothing",
+        [wallet.toLowerCase(), kind, ref.toLowerCase()]);
+    },
+    async listProgress(wallet: string): Promise<{ kind: string; ref: string }[]> {
+      await migrate();
+      return db.query("select kind, ref from progress where wallet = $1 order by kind, ref", [wallet.toLowerCase()]);
+    },
+
+    /** Counts one request and returns the total in the current window. */
+    async hit(key: string, windowMs: number): Promise<number> {
+      await migrate();
+      const now = Date.now();
+      if (Math.random() < 0.01) await db.query("delete from rate_hits where reset < $1", [now]);
+      const [row] = await db.query<{ count: number }>(
+        `insert into rate_hits (key, count, reset) values ($1, 1, $2) on conflict (key) do update set
+           count = case when rate_hits.reset < $3 then 1 else rate_hits.count + 1 end,
+           reset = case when rate_hits.reset < $3 then $2 else rate_hits.reset end
+         returning count`,
+        [key, now + windowMs, now]);
+      return Number(row!.count);
     },
 
     async saveReport(id: string, report: object) {

@@ -62,10 +62,18 @@ function Report({ report: r }: { report: ScanReport }) {
           <p className="mb-3 text-xs text-mute">{r.liquidity.source}, at the scan block. Balances are not the same as tradable depth.</p>
           {r.liquidity.pools.map((p) => (
             <a key={p.address} href={`${EXPLORER}/address/${p.address}`} target="_blank" rel="noreferrer" className="flex flex-wrap justify-between gap-x-4 border-t border-line py-2 text-sm hover:text-neon">
-              <span className="font-mono">{short(p.address)} <span className="text-xs text-mute">fee {p.fee / 10_000}%</span></span>
+              <span className="font-mono">{short(p.address)} <span className="text-xs text-mute">{p.venue}{p.kind === "v3" ? `, fee ${p.fee / 10_000}%` : ""}</span></span>
               <span className="font-mono">{Number(p.weth).toLocaleString("en-US", { maximumFractionDigits: 3 })} WETH + {Number(p.token).toLocaleString("en-US", { maximumFractionDigits: 2 })} {r.token.symbol}</span>
             </a>
           ))}
+        </Panel>
+      )}
+      {r.sourceReview && (
+        <Panel>
+          <h3 className="mb-1 font-bold">Source review</h3>
+          <p className="mb-3 text-xs text-mute">Text checks on {r.sourceReview.files} explorer-verified file(s) of <span className="font-mono">{short(r.sourceReview.address)}</span>. A match is a place to read, not proof of a problem. It does not change the score.</p>
+          {r.sourceReview.notes.length === 0 && <p className="text-sm">None of the source patterns were found.</p>}
+          {r.sourceReview.notes.map((n) => <div key={n.title} className="border-t border-line py-2 text-sm"><p className="font-semibold">{n.title}</p><p className="font-mono text-xs break-words text-mute">{n.detail}</p></div>)}
         </Panel>
       )}
       <div className="space-y-2">{[...r.findings].sort((a, b) => b.weight - a.weight).map((f, i) => <FindingRow key={f.id} finding={f} index={i} />)}</div>

@@ -32,5 +32,5 @@ export async function startChain(port: number, chainId: number = foundry.id) {
     const receipt = await reader.waitForTransactionReceipt({ hash: await wallet.writeContract(request) });
     return parseEventLogs({ abi: tokenFactory.abi, logs: receipt.logs, eventName: "TokenLaunched" })[0].args.token;
   };
-  return { reader, wallet, account, other, factory, launch, stop: () => node.kill() };
+  return { reader, wallet, test, account, other, factory, launch, stop: () => node.kill() };
 }

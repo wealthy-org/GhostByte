@@ -11,5 +11,5 @@ export const MODULES = [
   { href: "/app/missions", label: "Missions", icon: Target, text: "Earn non-financial XP while you learn." },
   { href: "/app/identity", label: "Ghost ID", icon: Fingerprint, text: "An optional wallet profile kept in your browser." },
   { href: "/app/academy", label: "Academy", icon: BookOpen, text: "Short lessons on wallets and DeFi risk." },
-  { href: "/app/blocks", label: "Blocks", icon: Blocks, text: "Curated contract modules and their status." },
+  { href: "/app/blocks", label: "Blocks", icon: Blocks, text: "Vesting, staking, treasury and governance." },
 ];

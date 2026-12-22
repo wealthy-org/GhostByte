@@ -1,20 +1,54 @@
-import { zeroAddress, type PublicClient } from "viem";
+import { zeroAddress, type Address, type PublicClient } from "viem";
 import { describe, expect, it } from "vitest";
-import { DEX, readLiquidity } from "../src/liquidity";
+import { VENUES, readLiquidity } from "../src/liquidity";
+import { readVolume } from "../src/volume";
+import { reviewSource } from "../src/source";
 
 const token = "0x5884aD2f920c162CFBbACc88C9C51AA75eC09E02";
 const pool = "0x52Da6b2ea089D0FB2054b057a88D8Aa516Cb54C3";
+type Call = { functionName: string; address: Address; args: unknown[] };
+
+const dex = (main: "ok" | "failed") => ({
+  multicall: async ({ contracts }: { contracts: Call[] }) => contracts.map((c) => {
+    if (c.functionName === "balanceOf") return c.address === token ? 500n * 10n ** 18n : 2n * 10n ** 18n;
+    const isMain = c.address === VENUES[0]!.factory;
+    if (isMain && main === "failed") return { status: "failure" };
+    return { status: "success", result: isMain && c.args[2] === 3000 ? pool : zeroAddress };
+  }),
+}) as unknown as PublicClient;
 
 describe("liquidity", () => {
-  it("adds up the WETH in existing pools", async () => {
-    let call = 0;
-    const client = { multicall: async () => (++call === 1 ? [zeroAddress, zeroAddress, pool, zeroAddress] : [2n * 10n ** 18n, 500n * 10n ** 18n]) } as unknown as PublicClient;
-    const [result] = await readLiquidity(client, [{ address: token }]);
-    expect(result).toMatchObject({ available: true, weth: 2, pools: [{ fee: 3000, token: "500" }] });
+  it("adds up the WETH in existing pools and names the venue", async () => {
+    const [result] = await readLiquidity(dex("ok"), [{ address: token }]);
+    expect(result).toMatchObject({ available: true, weth: 2, pools: [{ venue: "Synthra V3", fee: 3000, token: "500" }] });
   });
-  it("says unavailable instead of zero when the DEX cannot be read", async () => {
-    const client = { multicall: async () => { throw new Error("rpc"); } } as unknown as PublicClient;
-    expect((await readLiquidity(client, [{ address: token }]))[0]).toMatchObject({ available: false });
-    expect((await readLiquidity({ multicall: async () => Array(4).fill(zeroAddress) } as unknown as PublicClient, [{ address: DEX.weth }]))[0]).toMatchObject({ available: false });
+  it("says unavailable instead of zero when the main DEX cannot be read", async () => {
+    expect((await readLiquidity(dex("failed"), [{ address: token }]))[0]).toMatchObject({ available: false });
+    expect((await readLiquidity(dex("ok"), [{ address: VENUES[0]!.weths[0]! }]))[0]).toMatchObject({ available: false });
+  });
+});
+
+describe("volume", () => {
+  it("adds the WETH side of v3 and v2 swaps over a day", async () => {
+    let requests = 0;
+    const client = {
+      getBlock: async (args?: { blockNumber: bigint }) => ({ number: args?.blockNumber ?? 1_000_000n, timestamp: BigInt(args?.blockNumber ?? 1_000_000n) / 4n }),
+      getLogs: async () => (requests++ ? [] : [
+        { address: pool, args: { amount0: -3n * 10n ** 18n, amount1: 100n } },
+        { address: pool, args: { amount0In: 10n ** 18n, amount0Out: 0n, amount1In: 0n, amount1Out: 5n } },
+      ]),
+    } as unknown as PublicClient;
+    const { totals, hours } = await readVolume(client, [{ address: pool, quote: VENUES[0]!.weths[0]!, tokenAddress: token }]);
+    expect(totals.get(pool.toLowerCase())).toBe(4);
+    expect(requests).toBe(4);
+    expect(hours).toBe(24);
+  });
+});
+
+describe("source review", () => {
+  it("lists restricted functions and ignores comments and strings", () => {
+    const notes = reviewSource([{ path: "T.sol", code: `// tx.origin\ncontract T { string s = "selfdestruct("; function mint(uint a) external onlyOwner { x.delegatecall(""); } }` }]);
+    expect(notes.map((n) => n.title)).toEqual(["1 restricted function(s)", "Uses delegatecall"]);
+    expect(notes[0]!.detail).toBe("mint (onlyOwner)");
   });
 });
