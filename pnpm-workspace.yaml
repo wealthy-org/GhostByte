@@ -1,4 +1,11 @@
+packages:
+  - apps/*
+  - packages/*
+  - services/*
+  - contracts
 onlyBuiltDependencies:
   - esbuild
   - sharp
+# Its install script uses Unix-only syntax and fails on Windows. The binary ships in a platform package.
+ignoredBuiltDependencies:
   - "@foundry-rs/anvil"
