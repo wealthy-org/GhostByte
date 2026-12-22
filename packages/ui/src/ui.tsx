@@ -3,6 +3,7 @@ import { animate, motion, useInView } from "motion/react";
 import { LoaderCircle } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { Decode } from "./decode";
 
 export function Panel({ children, className = "", ...rest }: React.HTMLAttributes<HTMLDivElement>) {
   return (
@@ -27,9 +28,12 @@ export function Button({ children, variant = "solid", loading, href, className =
 }
 
 export const PageHeader = ({ icon: Icon, title, text }: { icon: React.ElementType; title: string; text: string }) => (
-  <header className="mb-7 flex items-start gap-4">
-    <motion.span initial={{ rotate: -120, scale: 0 }} animate={{ rotate: 0, scale: 1 }} transition={{ type: "spring", stiffness: 180, damping: 16 }} className="hex grid size-14 shrink-0 place-items-center bg-neon text-ink"><Icon className="size-6" /></motion.span>
-    <div><h1 className="text-2xl font-bold sm:text-3xl">{title}</h1><p className="mt-1 max-w-2xl text-sm text-mute">{text}</p></div>
+  <header className="mb-8">
+    <div className="flex items-start gap-4">
+      <motion.span initial={{ rotate: -120, scale: 0 }} animate={{ rotate: 0, scale: 1 }} transition={{ type: "spring", stiffness: 180, damping: 16 }} className="page-hex grid size-14 shrink-0 place-items-center"><span className="hex absolute inset-0 bg-neon" /><Icon className="relative size-6 text-ink" /></motion.span>
+      <div className="min-w-0"><h1 className="text-2xl font-bold sm:text-4xl"><Decode key={title} text={title} /></h1><p className="mt-1 max-w-2xl text-sm text-mute">{text}</p></div>
+    </div>
+    <div className="rule-line mt-5" />
   </header>
 );
 

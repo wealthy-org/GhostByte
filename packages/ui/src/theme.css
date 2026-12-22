@@ -47,11 +47,10 @@ h1, h2, h3 { font-family: var(--font-display); letter-spacing: -0.01em; }
 /* Site-wide backdrop: hex lattice, drifting light and a slow sweep. */
 .hex-lattice { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='100'%3E%3Cpath d='M28 66L0 50V16L28 0l28 16v34L28 66l0 34M0 84l28-18 28 18' fill='none' stroke='%2303fadb' stroke-opacity='.09'/%3E%3C/svg%3E"); animation: lattice 40s linear infinite; }
 @keyframes lattice { to { background-position: 56px 100px; } }
-.orb { position: absolute; border-radius: 9999px; background: radial-gradient(circle, rgb(3 250 219 / .2), transparent 65%); animation: drift 22s ease-in-out infinite alternate; }
-.orb-blue { background: radial-gradient(circle, rgb(56 189 248 / .14), transparent 65%); }
-@keyframes drift { to { transform: translate(18vw, 14vh) scale(1.25); } }
-.beam { position: absolute; inset-inline: 0; height: 30vh; background: linear-gradient(transparent, rgb(3 250 219 / .05), transparent); animation: sweep 14s linear infinite; }
-@keyframes sweep { from { transform: translateY(-40vh); } to { transform: translateY(110vh); } }
+.ghost-light { --r: 260px; -webkit-mask-image: radial-gradient(var(--r) circle at var(--gx, 80%) var(--gy, 20%), #000, transparent); mask-image: radial-gradient(var(--r) circle at var(--gx, 80%) var(--gy, 20%), #000, transparent); background: radial-gradient(var(--r) circle at var(--gx, 80%) var(--gy, 20%), rgb(3 250 219 / .07), transparent); }
+.hex-lattice-lit { filter: brightness(1.6) drop-shadow(0 0 3px #03fadb); opacity: 1; }
+@media (hover: none) { .ghost-light { animation: wander 16s ease-in-out infinite alternate; } }
+@keyframes wander { from { transform: translate(-30vw, -10vh); } to { transform: translate(10vw, 40vh); } }
 
 /* Page loader */
 .loader { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; background: radial-gradient(circle at 50% 45%, #052a2c 0%, #000b0f 60%); transition: opacity .35s ease, visibility .35s; }
@@ -68,3 +67,11 @@ h1, h2, h3 { font-family: var(--font-display); letter-spacing: -0.01em; }
 @keyframes loader-spin { to { transform: rotate(360deg); } }
 @keyframes loader-pulse { 50% { transform: scale(.9); } }
 @keyframes loader-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+/* Page titles and buttons react to the pointer. */
+.page-hex { position: relative; }
+.page-hex::before { content: ""; position: absolute; inset: -6px; background: var(--color-neon); opacity: .25; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); animation: ping-hex 2.6s ease-out infinite; z-index: -1; }
+@keyframes ping-hex { from { transform: scale(.8); opacity: .35; } to { transform: scale(1.45); opacity: 0; } }
+.rule-line { height: 1px; background: linear-gradient(90deg, var(--color-neon), transparent 70%); transform-origin: left; animation: grow 1s .2s both; }
+@keyframes grow { from { transform: scaleX(0); } }
+.outline-text { color: transparent; -webkit-text-stroke: 1px rgb(3 250 219 / .35); }
