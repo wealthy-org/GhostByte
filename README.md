@@ -19,6 +19,7 @@ pnpm dev                 # web on :3000, API on :4000
 | `pnpm build && pnpm start` | Production build and run |
 | `pnpm contracts:compile` | Regenerate ABI and bytecode |
 | `pnpm contracts:deploy` | Deploy the factory (needs `DEPLOYER_PRIVATE_KEY`) |
+| `pnpm contracts:verify` | Verify the factory source on the explorer |
 | `pnpm alerts:worker` | Watch addresses from `WATCH_ADDRESSES` |
 
 ## Deploy to Vercel
