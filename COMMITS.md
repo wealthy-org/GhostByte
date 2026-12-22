@@ -42,6 +42,7 @@ git add apps/web/app/template.tsx
 git add apps/web/public/logo.jpg
 git add packages/ui/package.json
 git add packages/ui/src/backdrop.tsx
+git add packages/ui/src/decode.tsx
 git add packages/ui/src/hex-field.tsx
 git add packages/ui/src/loader.tsx
 git add packages/ui/src/logo.tsx
@@ -120,20 +121,22 @@ git add apps/web/components/modules.ts
 git add apps/web/components/providers.tsx
 git add apps/web/components/storage.ts
 git add apps/web/components/toast.tsx
+git add apps/web/components/token-icon.tsx
 git add apps/web/components/wallet.tsx
 git commit -m "feat(wallet): add wallet connection and shared app components"
 ```
 
 ```bash
 git add apps/web/app/page.tsx
-git add apps/web/components/landing/features.tsx
+git add apps/web/components/landing/block-tape.tsx
+git add apps/web/components/landing/byte-lens.tsx
 git add apps/web/components/landing/footer.tsx
 git add apps/web/components/landing/header.tsx
 git add apps/web/components/landing/hero.tsx
-git add apps/web/components/landing/live-strip.tsx
+git add apps/web/components/landing/lifecycle.tsx
+git add apps/web/components/landing/module-index.tsx
 git add apps/web/components/landing/more.tsx
-git add apps/web/components/landing/story.tsx
-git add apps/web/components/landing/visuals.tsx
+git add apps/web/components/landing/risk-lab.tsx
 git commit -m "feat(landing): add animated landing page"
 ```
 
