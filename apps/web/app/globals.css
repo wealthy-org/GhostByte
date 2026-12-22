@@ -1,0 +1,20 @@
+@import "tailwindcss";
+@import "@ghostbyte/ui/theme.css";
+@source "../../../packages/ui/src";
+
+/* Long-form documentation */
+.prose h1 { font-size: 2rem; font-weight: 700; margin-bottom: 1rem; }
+.prose h2 { font-size: 1.35rem; font-weight: 700; margin: 2.25rem 0 .75rem; border-left: 3px solid var(--color-neon); padding-left: .75rem; scroll-margin-top: 6rem; }
+.prose p, .prose li { color: #b9d0d4; line-height: 1.75; font-size: .93rem; }
+.prose p { margin-bottom: .9rem; }
+.prose ul { list-style: square; padding-left: 1.25rem; margin-bottom: 1rem; }
+.prose ol { list-style: decimal; padding-left: 1.25rem; margin-bottom: 1rem; }
+.prose li::marker { color: var(--color-neon); }
+.prose a { color: var(--color-neon); text-decoration: underline; }
+.prose code { font-family: var(--font-mono); font-size: .82em; background: #0b2229; padding: .1rem .3rem; overflow-wrap: anywhere; }
+.prose pre { background: #020f14; border: 1px solid var(--color-line); padding: 1rem; overflow-x: auto; margin-bottom: 1.25rem; }
+.prose pre code { background: none; padding: 0; overflow-wrap: normal; }
+.prose .table { overflow-x: auto; margin-bottom: 1.25rem; }
+.prose table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+.prose th, .prose td { border: 1px solid var(--color-line); padding: .5rem .7rem; text-align: left; vertical-align: top; }
+.prose th { background: #0b2229; font-family: var(--font-display); }
