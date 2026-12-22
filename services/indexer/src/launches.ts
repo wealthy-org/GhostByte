@@ -1,4 +1,5 @@
 import { parseAbiItem } from "viem";
+import { getStore } from "@ghostbyte/db";
 import { FACTORY_ADDRESS, FACTORY_DEPLOY_BLOCK, publicClient } from "@ghostbyte/shared/chain";
 import type { Launch } from "@ghostbyte/shared/types";
 import { createIndexer, type IndexedEvent } from "./indexer";
@@ -17,7 +18,12 @@ const index = createIndexer<Row>(
         token: log.args.token!, creator: log.args.creator!, name: log.args.name!, symbol: log.args.symbol!, supply: log.args.supply!.toString(),
       })),
   },
-  { startBlock: FACTORY_DEPLOY_BLOCK },
+  {
+    startBlock: FACTORY_DEPLOY_BLOCK,
+    // Keeps one request short when the index is far behind. Later requests continue from here.
+    maxChunks: 40,
+    persist: FACTORY_ADDRESS ? getStore()?.launchIndex<Row>(FACTORY_ADDRESS) : undefined,
+  },
 );
 
 export async function readLaunches(): Promise<Launch[]> {
