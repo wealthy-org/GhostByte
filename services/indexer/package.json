@@ -8,7 +8,11 @@
     "./*": "./src/*.ts"
   },
   "dependencies": {
+    "@ghostbyte/db": "workspace:*",
     "@ghostbyte/shared": "workspace:*",
     "viem": "^2.58.15"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4"
   }
 }

@@ -23,6 +23,9 @@ importers:
       '@ghostbyte/ai':
         specifier: workspace:*
         version: link:../../services/ai
+      '@ghostbyte/db':
+        specifier: workspace:*
+        version: link:../../packages/db
       '@ghostbyte/indexer':
         specifier: workspace:*
         version: link:../../services/indexer
@@ -149,6 +152,12 @@ importers:
         specifier: 0.8.30
         version: 0.8.30
 
+  packages/db:
+    dependencies:
+      '@neondatabase/serverless':
+        specifier: ^1.2.2
+        version: 1.2.2
+
   packages/shared:
     dependencies:
       viem:
@@ -201,12 +210,19 @@ importers:
 
   services/indexer:
     dependencies:
+      '@ghostbyte/db':
+        specifier: workspace:*
+        version: link:../../packages/db
       '@ghostbyte/shared':
         specifier: workspace:*
         version: link:../../packages/shared
       viem:
         specifier: ^2.58.15
         version: 2.58.15(typescript@5.9.3)
+    devDependencies:
+      '@electric-sql/pglite':
+        specifier: ^0.6.4
+        version: 0.6.4
 
   services/scanner:
     dependencies:
@@ -225,6 +241,9 @@ packages:
   '@alloc/quick-lru@5.3.0':
     resolution: {integrity: sha512-U4+70Pc5ZS9osnCBCE5Jha/ciHM+Yp+CNMNC/7HvYbNRk1Ldd+f7qO65W5qfhu/TCv+/ozljlXXe9Nj8419DMA==}
     engines: {node: '>=10'}
+
+  '@electric-sql/pglite@0.6.4':
+    resolution: {integrity: sha512-iRuBmkwJ0/vjJ9YQDJC1kk5s1eZI+hiNE9bvLXF7FaO0nvLyYc31l4sek+oDmBkBYz8rJp/XK6gg3SnTdNs0vQ==}
 
   '@emnapi/runtime@1.11.3':
     resolution: {integrity: sha512-Xz4Tpyki7XyrpbUK1jR1AhdAdaXyhhY4lZ3neLodmhpuWfy2PAQN5B46sAiU4liOXGLkHypn/qU+jvfWSCYYLA==}
@@ -624,6 +643,10 @@ packages:
 
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
+
+  '@neondatabase/serverless@1.2.2':
+    resolution: {integrity: sha512-Zkq+/V9o34IKntqe8c0JMjxQ+MLF/t695x4IXHMKchHk/rn8rqpC1oZ3qouh1UFMDr/nRlrCtSlcsaxTmeclJg==}
+    engines: {node: '>=19.0.0'}
 
   '@next/env@16.5.3':
     resolution: {integrity: sha512-nbG6LWUHzmaOmclRdHMWDlSUXqnCcYGlnDjSWCWt5YeuKNsRec3GQaBuG6mdK1lDYPnGTm6eurl7qbI4rwadwA==}
@@ -1852,6 +1875,8 @@ snapshots:
 
   '@alloc/quick-lru@5.3.0': {}
 
+  '@electric-sql/pglite@0.6.4': {}
+
   '@emnapi/runtime@1.11.3':
     dependencies:
       tslib: 2.9.1
@@ -2099,6 +2124,8 @@ snapshots:
     dependencies:
       '@jridgewell/resolve-uri': 3.1.3
       '@jridgewell/sourcemap-codec': 1.6.0
+
+  '@neondatabase/serverless@1.2.2': {}
 
   '@next/env@16.5.3': {}
 
