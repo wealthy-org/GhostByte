@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { Bell, BellRing, RefreshCw, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { NO_ALERTS, NO_WATCHED, useStored, type Alert, type Watched } from "@/components/storage";
+import { TelegramAlerts } from "@/components/telegram-alerts";
 import { useToast } from "@/components/toast";
 import { Button, Empty, PageHeader, Panel, api } from "@ghostbyte/ui/ui";
 import { short } from "@ghostbyte/shared/chain";
@@ -45,7 +46,7 @@ export default function Alerts() {
 
   return (
     <>
-      <PageHeader icon={Bell} title="Ghost Alerts" text="In-app alerts while this page is open. Liquidity, large-transfer, Telegram and Discord alerts are planned." />
+      <PageHeader icon={Bell} title="Ghost Alerts" text="In-app alerts while this page is open, and Telegram alerts while it is closed. Liquidity, large-transfer and Discord alerts are planned." />
       <div className="mb-4 flex flex-wrap items-center gap-4"><Button loading={busy} disabled={!watched.length} onClick={check}><RefreshCw className="size-4" />Check now</Button><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} className="accent-[#03fadb]" />Auto-check every 2 minutes</label></div>
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel>
@@ -59,6 +60,7 @@ export default function Alerts() {
           {alerts.map((a) => <motion.div key={a.key} initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="flex gap-3 border-t border-line py-2.5 text-sm"><BellRing className="size-4 shrink-0 text-amber-300" /><span>{a.message}<span className="block text-xs text-mute">{new Date(a.time).toLocaleString("en-US")}</span></span></motion.div>)}
         </Panel>
       </div>
+      <TelegramAlerts />
     </>
   );
 }

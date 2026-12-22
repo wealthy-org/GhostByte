@@ -1,0 +1,72 @@
+import { PGlite } from "@electric-sql/pglite";
+import { privateKeyToAccount } from "viem/accounts";
+import { beforeAll, describe, expect, it, vi } from "vitest";
+import { createStore, type Store } from "@ghostbyte/db";
+
+const state = vi.hoisted(() => ({ store: null as unknown, supply: "100", inbox: [] as { text: string; date: number }[], sent: [] as string[] }));
+vi.mock("@ghostbyte/db", async (original) => ({ ...(await original<object>()), getStore: () => state.store }));
+vi.mock("@ghostbyte/scanner/scan", () => ({
+  ScanError: class extends Error {},
+  scanToken: async () => ({ owner: null, paused: null, score: 0, codeHash: "0x1", blockNumber: "1", token: { symbol: "OWL.com\n", totalSupply: state.supply } }),
+}));
+
+const account = privateKeyToAccount(`0x${"1".repeat(64)}`);
+const token = `0x${"a".repeat(40)}`;
+let request: (path: string, body?: object, bearer?: string) => Promise<{ status: number; data: any }>;
+
+beforeAll(async () => {
+  Object.assign(process.env, { DATABASE_URL: "x", TELEGRAM_BOT_TOKEN: "secret-token", SESSION_SECRET: "s", CRON_SECRET: "cron" });
+  const pg = new PGlite();
+  state.store = createStore({
+    query: async <T>(text: string, params: unknown[] = []) => (await pg.query<T>(text, params)).rows,
+    transaction: async (statements) => {
+      await pg.transaction(async (tx) => { for (const [text, params = []] of statements) await tx.query(text, params); });
+    },
+  }) satisfies Store;
+  vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+    const body = JSON.parse(String(init.body));
+    const reply = (result: unknown) => new Response(JSON.stringify({ ok: true, result }));
+    if (url.endsWith("/getMe")) return reply({ username: "test_bot" });
+    if (url.endsWith("/getUpdates")) return reply(state.inbox.map((m) => ({ message: { ...m, chat: { id: 7, type: "private" } } })));
+    state.sent.push(body.text);
+    return reply({});
+  });
+  const { app } = await import("../src/app");
+  request = async (path, body, bearer) => {
+    const res = await app.request(`/api${path}`, {
+      method: body ? "POST" : "GET",
+      headers: { ...(body ? { "content-type": "application/json" } : {}), ...(bearer ? { authorization: `Bearer ${bearer}` } : {}) },
+      body: body && JSON.stringify(body),
+    });
+    return { status: res.status, data: await res.json() };
+  };
+});
+
+describe("Telegram alerts", () => {
+  it("signs in, links a chat, sends one alert per change and honours /stop", async () => {
+    expect((await request("/alerts/me")).status).toBe(401);
+    const { data: challenge } = await request("/auth/challenge", { address: account.address });
+    const signed = { address: account.address, signature: await account.signMessage({ message: challenge.message }) };
+    const session = (await request("/auth/verify", signed)).data.token as string;
+    expect((await request("/auth/verify", signed)).status).toBe(401);
+
+    expect((await request("/alerts/watches", { address: token }, session)).data.watches[0].name).toBe("OWLcom");
+    const link = (await request("/alerts/link", {}, session)).data;
+    expect(link.url).toBe(`https://t.me/test_bot?start=${link.code}`);
+    expect((await request("/alerts/link/confirm", { code: link.code }, session)).status).toBe(409);
+    state.inbox.push({ text: `/start ${link.code}`, date: Math.floor(Date.now() / 1000) });
+    expect((await request("/alerts/link/confirm", { code: link.code }, session)).data.linked).toBe(true);
+
+    expect((await request("/alerts/run", {}, "wrong")).status).toBe(401);
+    state.sent.length = 0;
+    expect((await request("/alerts/run", {}, "cron")).data).toEqual({ checked: 1, sent: 0, failed: 0 });
+    state.supply = "200";
+    expect((await request("/alerts/run", {}, "cron")).data.sent).toBe(1);
+    expect((await request("/alerts/run", {}, "cron")).data.sent).toBe(0);
+    expect(state.sent[0]).toContain("Total supply changed");
+
+    state.inbox.push({ text: "/stop", date: Math.floor(Date.now() / 1000) + 5 });
+    await request("/alerts/run", {}, "cron");
+    expect((await request("/alerts/me", undefined, session)).data.linked).toBe(false);
+  });
+});

@@ -8,6 +8,7 @@ import { ScanError, collectFacts, scanToken, type ScanReport } from "@ghostbyte/
 import { fixedSupplyToken } from "@ghostbyte/shared/artifacts";
 import { FACTORY_ADDRESS, publicClient, robinhoodTestnet as chain } from "@ghostbyte/shared/chain";
 import { validateDraft } from "@ghostbyte/shared/schema";
+import { alerts } from "./alerts";
 import { auth } from "./auth";
 import { rateLimit } from "./limit";
 
@@ -20,6 +21,7 @@ const body = async (c: { req: { json(): Promise<unknown> } }) => ((await c.req.j
 export const app = new Hono().basePath("/api");
 app.use(bodyLimit({ maxSize: 8 * 1024, onError: (c) => c.json({ error: "Request is too large." }, 413) }));
 app.route("/auth", auth);
+app.route("/alerts", alerts);
 
 app.get("/chains", (c) => c.json([{ id: chain.id, name: chain.name, rpc: chain.rpcUrls.default.http[0], explorer: chain.blockExplorers.default.url, testnet: true }]));
 

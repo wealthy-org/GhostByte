@@ -1,11 +1,27 @@
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { Hono } from "hono";
 import { isAddress, verifyMessage } from "viem";
+import { getStore } from "@ghostbyte/db";
 import { rateLimit } from "./limit";
 
 const secret = process.env.SESSION_SECRET || randomBytes(32).toString("hex");
 const nonces = new Map<string, { message: string; expires: number }>();
 const sign = (payload: string) => createHmac("sha256", secret).update(payload).digest("base64url");
+
+/** Challenges go to the database when there is one, because serverless instances do not share memory. */
+async function saveChallenge(address: string, message: string, expires: number) {
+  const store = getStore();
+  if (store) return store.saveNonce(address, message, expires);
+  if (nonces.size > 5000) nonces.clear();
+  nonces.set(address, { message, expires });
+}
+async function takeChallenge(address: string) {
+  const store = getStore();
+  if (store) return store.takeNonce(address);
+  const challenge = nonces.get(address);
+  nonces.delete(address);
+  return challenge ?? null;
+}
 
 export function readSession(header?: string) {
   const [payload, mac] = (header?.replace(/^Bearer /, "") ?? "").split(".");
@@ -23,15 +39,13 @@ export const auth = new Hono()
     const { address } = await c.req.json().catch(() => ({ address: "" }));
     if (!isAddress(String(address))) return c.json({ error: "Invalid address." }, 400);
     const message = `Sign in to GHOSTBYTE\nAddress: ${address}\nChain ID: 46630\nNonce: ${randomBytes(16).toString("hex")}\nThis signature does not send a transaction or cost gas.`;
-    if (nonces.size > 5000) nonces.clear();
-    nonces.set(String(address).toLowerCase(), { message, expires: Date.now() + 5 * 60_000 });
+    await saveChallenge(String(address).toLowerCase(), message, Date.now() + 5 * 60_000);
     return c.json({ message });
   })
   .post("/verify", rateLimit(), async (c) => {
     const { address, signature } = await c.req.json().catch(() => ({ address: "", signature: "" }));
     const key = String(address).toLowerCase();
-    const challenge = nonces.get(key);
-    nonces.delete(key);
+    const challenge = await takeChallenge(key);
     if (!challenge || challenge.expires < Date.now()) return c.json({ error: "Challenge expired. Try again." }, 401);
     const valid = await verifyMessage({ address, message: challenge.message, signature }).catch(() => false);
     if (!valid) return c.json({ error: "Signature does not match this address." }, 401);

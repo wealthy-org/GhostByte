@@ -11,6 +11,11 @@ All endpoints are served under `/api`. Errors return `{ "error": "message" }`. R
 | POST | `/api/scans` | Scan a contract: `address`, optional `blockNumber` |
 | GET | `/api/scans/:id` | Fetch a report (permanent with `DATABASE_URL`) |
 | GET | `/api/status` | Database state: `connected`, `not configured` or `error` |
+| GET | `/api/alerts/config` | Whether Telegram alerts are set up |
+| GET | `/api/alerts/me` | Link state and watchlist (wallet session) |
+| POST | `/api/alerts/link`, `/api/alerts/link/confirm`, `/api/alerts/unlink` | Connect or disconnect Telegram (wallet session) |
+| POST | `/api/alerts/watches`, `/api/alerts/watches/remove` | Edit the watchlist: `address` (wallet session) |
+| POST | `/api/alerts/run` | Run one check (`CRON_SECRET` bearer) |
 | POST | `/api/ai/draft` | Draft fields from `description` |
 | POST | `/api/ai/explain` | Explain a report: `scanId` |
 | POST | `/api/simulations` | Gas estimate: `name`, `symbol`, `supply` |

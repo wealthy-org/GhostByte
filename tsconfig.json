@@ -7,6 +7,7 @@
   },
   "include": [
     "apps/api/src",
+    "apps/api/test",
     "services/*/src",
     "services/*/test",
     "packages/shared/src",

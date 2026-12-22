@@ -51,6 +51,82 @@ export function createStore(db: Database) {
       };
     },
 
+    /** One pending sign-in challenge per wallet. */
+    async saveNonce(wallet: string, message: string, expires: number) {
+      await migrate();
+      await db.query(
+        "insert into auth_nonces (wallet, message, expires) values ($1, $2, $3) on conflict (wallet) do update set message = excluded.message, expires = excluded.expires",
+        [wallet.toLowerCase(), message, expires]);
+    },
+    /** Reads and removes the challenge, so it works only once. */
+    async takeNonce(wallet: string): Promise<{ message: string; expires: number } | null> {
+      await migrate();
+      const [row] = await db.query<{ message: string; expires: string }>("delete from auth_nonces where wallet = $1 returning message, expires::text", [wallet.toLowerCase()]);
+      return row ? { message: row.message, expires: Number(row.expires) } : null;
+    },
+
+    async createLinkCode(code: string, wallet: string, expires: number) {
+      await migrate();
+      await db.transaction([
+        ["delete from link_codes where wallet = $1 or expires < $2", [wallet.toLowerCase(), Date.now()]],
+        ["insert into link_codes (code, wallet, expires) values ($1, $2, $3)", [code, wallet.toLowerCase(), expires]],
+      ]);
+    },
+    async hasLinkCode(code: string, wallet: string) {
+      await migrate();
+      const rows = await db.query("select 1 from link_codes where code = $1 and wallet = $2 and expires > $3", [code, wallet.toLowerCase(), Date.now()]);
+      return rows.length > 0;
+    },
+    async link(wallet: string, chatId: string) {
+      await migrate();
+      await db.transaction([
+        ["insert into telegram_links (wallet, chat_id, linked_at) values ($1, $2, $3) on conflict (wallet) do update set chat_id = excluded.chat_id, linked_at = excluded.linked_at", [wallet.toLowerCase(), chatId, Date.now()]],
+        ["delete from link_codes where wallet = $1", [wallet.toLowerCase()]],
+      ]);
+    },
+    async chatFor(wallet: string): Promise<string | null> {
+      await migrate();
+      const [row] = await db.query<{ chat_id: string }>("select chat_id from telegram_links where wallet = $1", [wallet.toLowerCase()]);
+      return row?.chat_id ?? null;
+    },
+    async unlink(wallet: string) {
+      await migrate();
+      await db.query("delete from telegram_links where wallet = $1", [wallet.toLowerCase()]);
+    },
+    /** Applies a /stop sent at `sentAt`. Links made after that message are kept. */
+    async unlinkChat(chatId: string, sentAt: number) {
+      await migrate();
+      await db.query("delete from telegram_links where chat_id = $1 and linked_at < $2", [chatId, sentAt]);
+    },
+
+    async listWatches<T>(wallet: string): Promise<{ token: string; name: string; snapshot: T }[]> {
+      await migrate();
+      return db.query("select token, name, snapshot from watches where wallet = $1 order by name, token", [wallet.toLowerCase()]);
+    },
+    async saveWatch(wallet: string, token: string, name: string, snapshot: object) {
+      await migrate();
+      await db.query(
+        "insert into watches (wallet, token, name, snapshot) values ($1, $2, $3, $4) on conflict (wallet, token) do nothing",
+        [wallet.toLowerCase(), token.toLowerCase(), name, JSON.stringify(snapshot)]);
+    },
+    async removeWatch(wallet: string, token: string) {
+      await migrate();
+      await db.query("delete from watches where wallet = $1 and token = $2", [wallet.toLowerCase(), token.toLowerCase()]);
+    },
+    /** Watches that have a linked chat, least recently checked first. */
+    async dueWatches<T>(limit: number): Promise<{ wallet: string; token: string; name: string; snapshot: T; chat_id: string }[]> {
+      await migrate();
+      return db.query(
+        "select w.wallet, w.token, w.name, w.snapshot, l.chat_id from watches w join telegram_links l on l.wallet = w.wallet order by w.checked_at, w.wallet, w.token limit $1",
+        [limit]);
+    },
+    /** Records a check. The snapshot changes only when one is given. */
+    async markChecked(wallet: string, token: string, snapshot?: object) {
+      await migrate();
+      await db.query("update watches set checked_at = $3, snapshot = coalesce($4::jsonb, snapshot) where wallet = $1 and token = $2",
+        [wallet, token, Date.now(), snapshot ? JSON.stringify(snapshot) : null]);
+    },
+
     async saveReport(id: string, report: object) {
       await migrate();
       await db.query("insert into scan_reports (id, report) values ($1, $2) on conflict (id) do update set report = excluded.report", [id.toLowerCase(), JSON.stringify(report)]);

@@ -14,8 +14,9 @@
     "tsx": "^4"
   },
   "dependencies": {
-    "@ghostbyte/shared": "workspace:*",
+    "@ghostbyte/db": "workspace:*",
     "@ghostbyte/scanner": "workspace:*",
+    "@ghostbyte/shared": "workspace:*",
     "viem": "^2.58.15"
   }
 }

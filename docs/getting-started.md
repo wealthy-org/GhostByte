@@ -56,3 +56,17 @@ Neon Postgres keeps the launch index and scan reports across restarts. Without i
 
 Tables are created automatically on first use. Treat the connection string as a password and never commit it.
 
+## Telegram alerts (optional)
+
+Watchlists are stored in the database and checked on a schedule, so alerts arrive while the site is closed.
+
+1. Set up the database above.
+2. In Telegram, message @BotFather, send `/newbot` and keep the bot token private.
+3. Add these environment variables (on Vercel: for Production, then redeploy): `TELEGRAM_BOT_TOKEN`, `SESSION_SECRET` and `CRON_SECRET`. The last two are long random texts.
+4. In the GitHub repository, open Settings, Secrets and variables, Actions. Add the secret `CRON_SECRET` with the same value, and the variable `APP_URL` with your site address.
+5. Open the Alerts page, sign in with your wallet, connect Telegram and add a token.
+
+The `Alerts` workflow runs about every 30 minutes and can be delayed by GitHub. Start it by hand from the Actions tab to test. GitHub disables scheduled workflows in public repositories after 60 days without activity.
+
+Send `/stop` to the bot to disconnect. It takes effect on the next check. The bot must not have a webhook set.
+

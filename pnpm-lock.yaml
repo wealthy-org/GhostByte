@@ -23,6 +23,9 @@ importers:
       '@ghostbyte/ai':
         specifier: workspace:*
         version: link:../../services/ai
+      '@ghostbyte/alerts':
+        specifier: workspace:*
+        version: link:../../services/alerts
       '@ghostbyte/db':
         specifier: workspace:*
         version: link:../../packages/db
@@ -47,6 +50,10 @@ importers:
       viem:
         specifier: ^2.58.15
         version: 2.58.15(typescript@5.9.3)
+    devDependencies:
+      '@electric-sql/pglite':
+        specifier: ^0.6.4
+        version: 0.6.4
 
   apps/web:
     dependencies:
@@ -194,6 +201,9 @@ importers:
 
   services/alerts:
     dependencies:
+      '@ghostbyte/db':
+        specifier: workspace:*
+        version: link:../../packages/db
       '@ghostbyte/scanner':
         specifier: workspace:*
         version: link:../scanner

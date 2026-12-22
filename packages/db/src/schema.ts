@@ -17,4 +17,27 @@ export const SCHEMA = [
     report jsonb not null,
     created_at timestamptz not null default now()
   )`,
+  `create table if not exists auth_nonces (
+    wallet text primary key,
+    message text not null,
+    expires bigint not null
+  )`,
+  `create table if not exists link_codes (
+    code text primary key,
+    wallet text not null,
+    expires bigint not null
+  )`,
+  `create table if not exists telegram_links (
+    wallet text primary key,
+    chat_id text not null,
+    linked_at bigint not null
+  )`,
+  `create table if not exists watches (
+    wallet text not null,
+    token text not null,
+    name text not null,
+    snapshot jsonb not null,
+    checked_at bigint not null default 0,
+    primary key (wallet, token)
+  )`,
 ];
