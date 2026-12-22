@@ -3,7 +3,7 @@ import { privateKeyToAccount } from "viem/accounts";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { createStore, type Store } from "@ghostbyte/db";
 
-const state = vi.hoisted(() => ({ store: null as unknown, supply: "100", inbox: [] as { text: string; date: number }[], sent: [] as string[] }));
+const state = vi.hoisted(() => ({ store: null as unknown, supply: "100", broken: false, inbox: [] as { text: string; date: number }[], sent: [] as string[] }));
 vi.mock("@ghostbyte/db", async (original) => ({ ...(await original<object>()), getStore: () => state.store }));
 vi.mock("@ghostbyte/scanner/scan", () => ({
   ScanError: class extends Error {},
@@ -27,6 +27,7 @@ beforeAll(async () => {
     const body = JSON.parse(String(init.body));
     const reply = (result: unknown) => new Response(JSON.stringify({ ok: true, result }));
     if (url.endsWith("/getMe")) return reply({ username: "test_bot" });
+    if (url.endsWith("/getUpdates") && state.broken) return new Response("{}", { status: 409 });
     if (url.endsWith("/getUpdates")) return reply(state.inbox.map((m) => ({ message: { ...m, chat: { id: 7, type: "private" } } })));
     state.sent.push(body.text);
     return reply({});
@@ -64,6 +65,11 @@ describe("Telegram alerts", () => {
     expect((await request("/alerts/run", {}, "cron")).data.sent).toBe(1);
     expect((await request("/alerts/run", {}, "cron")).data.sent).toBe(0);
     expect(state.sent[0]).toContain("Total supply changed");
+
+    state.broken = true;
+    state.supply = "300";
+    expect((await request("/alerts/run", {}, "cron")).data).toEqual({ checked: 1, sent: 1, failed: 0, warning: "Telegram getUpdates failed (409)." });
+    state.broken = false;
 
     state.inbox.push({ text: "/stop", date: Math.floor(Date.now() / 1000) + 5 });
     await request("/alerts/run", {}, "cron");

@@ -2,7 +2,7 @@ import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { Hono, type Context } from "hono";
 import { isAddress } from "viem";
 import { snapshotOf } from "@ghostbyte/alerts/detect";
-import { runAlerts, safeName } from "@ghostbyte/alerts/runner";
+import { publicReason, runAlerts, safeName } from "@ghostbyte/alerts/runner";
 import { createTelegram, type Telegram } from "@ghostbyte/alerts/telegram";
 import { getStore, type Store } from "@ghostbyte/db";
 import { ScanError, scanToken } from "@ghostbyte/scanner/scan";
@@ -44,7 +44,12 @@ alerts.onError((error, c) => {
 alerts.post("/run", async (c) => {
   const given = c.req.header("authorization") ?? "";
   if (!timingSafeEqual(digest(given), digest(`Bearer ${process.env.CRON_SECRET}`))) return c.json({ error: "Not allowed." }, 401);
-  return c.json(await runAlerts({ store: c.var.store, telegram: c.var.telegram, scan: scanToken, siteUrl: siteUrl() }));
+  try {
+    return c.json(await runAlerts({ store: c.var.store, telegram: c.var.telegram, scan: scanToken, siteUrl: siteUrl() }));
+  } catch (error) {
+    console.error("Alert run failed:", (error as Error).message);
+    return c.json({ error: "Alert check failed.", reason: publicReason(error) }, 502);
+  }
 });
 
 alerts.use(async (c, next) => {
