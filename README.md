@@ -26,7 +26,7 @@ pnpm dev                 # web on :3000, API on :4000
 
 One project serves the site and the API. Import the repository and set **Root Directory** to `apps/web`; keep the other settings at their defaults. Add `SESSION_SECRET` (any long random text) as an environment variable. Do not add `DEPLOYER_PRIVATE_KEY` or `API_URL`.
 
-Reports, sign-in challenges and rate limits live in memory, so they are not shared between serverless instances.
+Set `DATABASE_URL` (Neon Postgres) to keep the launch index and scan reports; see [Getting started](docs/getting-started.md). Without it they live in memory. Sign-in challenges and rate limits always live in memory, so they are not shared between serverless instances.
 
 ## Structure
 
@@ -47,6 +47,7 @@ ghostbyte/
 │   └── alerts/              # change detection and worker
 ├── packages/
 │   ├── shared/              # types, schemas, chain config
+│   ├── db/                  # optional Neon Postgres storage
 │   └── ui/                  # design system
 ├── docs/                    # specs, threat model, runbooks
 ├── .env.example

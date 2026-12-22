@@ -9,7 +9,8 @@ All endpoints are served under `/api`. Errors return `{ "error": "message" }`. R
 | GET | `/api/chains` | Supported networks |
 | GET | `/api/tokens/:chainId/:address` | Basic token data |
 | POST | `/api/scans` | Scan a contract: `address`, optional `blockNumber` |
-| GET | `/api/scans/:id` | Fetch a recent report |
+| GET | `/api/scans/:id` | Fetch a report (permanent with `DATABASE_URL`) |
+| GET | `/api/status` | Database state: `connected`, `not configured` or `error` |
 | POST | `/api/ai/draft` | Draft fields from `description` |
 | POST | `/api/ai/explain` | Explain a report: `scanId` |
 | POST | `/api/simulations` | Gas estimate: `name`, `symbol`, `supply` |

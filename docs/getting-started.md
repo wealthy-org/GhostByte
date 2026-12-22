@@ -45,3 +45,14 @@ pnpm contracts:verify
 To verify a launched token, run `pnpm contracts:verify 0xTokenAddress FixedSupplyToken`.
 
 The address is saved to `contracts/deployments/46630.json`. Use a throwaway testnet key.
+
+## Database (optional)
+
+Neon Postgres keeps the launch index and scan reports across restarts. Without it the app still works and keeps both in memory.
+
+1. Create a project at https://neon.tech and copy its connection string.
+2. Add it to `.env` as `DATABASE_URL=...`. On Vercel, add the same environment variable and redeploy.
+3. Restart the app and open `/api/status`. It should show `{"database":"connected"}`.
+
+Tables are created automatically on first use. Treat the connection string as a password and never commit it.
+
