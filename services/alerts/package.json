@@ -1,0 +1,21 @@
+{
+  "name": "@ghostbyte/alerts",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "worker": "tsx src/worker.ts"
+  },
+  "devDependencies": {
+    "tsx": "^4"
+  },
+  "dependencies": {
+    "@ghostbyte/shared": "workspace:*",
+    "@ghostbyte/scanner": "workspace:*",
+    "viem": "^2.58.15"
+  }
+}
