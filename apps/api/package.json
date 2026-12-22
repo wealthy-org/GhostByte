@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "@ghostbyte/ai": "workspace:*",
+    "@ghostbyte/db": "workspace:*",
     "@ghostbyte/indexer": "workspace:*",
     "@ghostbyte/scanner": "workspace:*",
     "@ghostbyte/shared": "workspace:*",

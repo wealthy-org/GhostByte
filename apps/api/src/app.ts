@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { encodeDeployData, formatEther, isAddress, type PublicClient } from "viem";
 import { rulesProvider, safeDraft } from "@ghostbyte/ai";
+import { getStore } from "@ghostbyte/db";
 import { readExplorerTokens, readLaunches } from "@ghostbyte/indexer";
 import { ScanError, collectFacts, scanToken, type ScanReport } from "@ghostbyte/scanner/scan";
 import { fixedSupplyToken } from "@ghostbyte/shared/artifacts";
@@ -11,6 +12,9 @@ import { auth } from "./auth";
 import { rateLimit } from "./limit";
 
 const reports = new Map<string, ScanReport>();
+async function findReport(id: string) {
+  return reports.get(id) ?? (await getStore()?.findReport<ScanReport>(id).catch(() => null)) ?? undefined;
+}
 const body = async (c: { req: { json(): Promise<unknown> } }) => ((await c.req.json().catch(() => null)) ?? {}) as Record<string, unknown>;
 
 export const app = new Hono().basePath("/api");
@@ -29,15 +33,25 @@ app.post("/scans", rateLimit(), async (c) => {
     const report = await scanToken(address, block ? BigInt(block) : undefined);
     reports.set(report.id, report);
     if (reports.size > 200) reports.delete(reports.keys().next().value!);
+    await getStore()?.saveReport(report.id, report).catch((error) => console.error("Report was not saved:", (error as Error).message));
     return c.json(report);
   } catch (error) {
     if (error instanceof ScanError) return c.json({ error: error.message }, 404);
     return c.json({ error: "The network could not complete this scan. Try again, or remove the block number." }, 502);
   }
 });
-app.get("/scans/:id", (c) => {
-  const report = reports.get(c.req.param("id"));
-  return report ? c.json(report) : c.json({ error: "Report not found. Reports are kept in memory only." }, 404);
+app.get("/scans/:id", rateLimit(60), async (c) => {
+  const report = await findReport(c.req.param("id"));
+  return report ? c.json(report) : c.json({ error: "Report not found." }, 404);
+});
+app.get("/status", rateLimit(30), async (c) => {
+  const store = getStore();
+  if (!store) return c.json({ database: "not configured" });
+  try { await store.ping(); return c.json({ database: "connected" }); }
+  catch (error) {
+    console.error("Database check failed:", (error as Error).message);
+    return c.json({ database: "error" }, 503);
+  }
 });
 
 app.get("/tokens/:chainId/:address", rateLimit(), async (c) => {
@@ -58,7 +72,7 @@ app.post("/ai/draft", rateLimit(30), async (c) => {
 });
 app.post("/ai/explain", rateLimit(30), async (c) => {
   const id = String((await body(c)).scanId ?? "");
-  let report = reports.get(id);
+  let report = await findReport(id);
   // Serverless hosts may answer from another instance. The id holds block and address, so the scan can be repeated.
   const [, block, address] = id.match(/^(\d{1,18})-(0x[0-9a-f]{40})$/i) ?? [];
   if (!report && address) report = await scanToken(address as `0x${string}`, BigInt(block)).catch(() => undefined);
