@@ -21,4 +21,5 @@ jobs:
         env:
           APP_URL: ${{ vars.APP_URL }}
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
-        run: curl --fail-with-body --silent --show-error --max-time 60 -X POST "${APP_URL%/}/api/alerts/run" -H "authorization: Bearer $CRON_SECRET"
+        run: |
+          curl --fail-with-body --silent --show-error --max-time 60 -X POST "${APP_URL%/}/api/alerts/run" -H "authorization: Bearer $CRON_SECRET"
