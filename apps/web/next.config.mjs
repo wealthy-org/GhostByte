@@ -10,7 +10,7 @@ const apiUrl = process.env.API_URL || (process.env.VERCEL ? null : "http://127.0
 export default {
   allowedDevOrigins: ["*.e2b.app"],
   poweredByHeader: false,
-  transpilePackages: ["@ghostbyte/api", "@ghostbyte/ai", "@ghostbyte/indexer", "@ghostbyte/shared", "@ghostbyte/ui", "@ghostbyte/scanner", "@ghostbyte/alerts"],
+  transpilePackages: ["@ghostbyte/api", "@ghostbyte/db", "@ghostbyte/ai", "@ghostbyte/indexer", "@ghostbyte/shared", "@ghostbyte/ui", "@ghostbyte/scanner", "@ghostbyte/alerts"],
   turbopack: { root },
   outputFileTracingRoot: root,
   async rewrites() {
