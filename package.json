@@ -12,7 +12,8 @@
     "typecheck": "tsc -p tsconfig.json && pnpm --filter @ghostbyte/web typecheck",
     "contracts:compile": "pnpm --filter @ghostbyte/contracts compile",
     "contracts:deploy": "pnpm --filter @ghostbyte/contracts run deploy",
-    "alerts:worker": "pnpm --filter @ghostbyte/alerts worker"
+    "alerts:worker": "pnpm --filter @ghostbyte/alerts worker",
+    "contracts:verify": "pnpm --filter @ghostbyte/contracts run verify"
   },
   "devDependencies": {
     "@types/node": "^26",
