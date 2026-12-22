@@ -1,0 +1,21 @@
+import { createPublicClient, defineChain, http, isAddress, type Address } from "viem";
+
+export const robinhoodTestnet = defineChain({
+  id: 46630,
+  name: "Robinhood Chain Testnet",
+  nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 },
+  rpcUrls: { default: { http: ["https://rpc.testnet.chain.robinhood.com"] } },
+  blockExplorers: { default: { name: "Blockscout", url: "https://explorer.testnet.chain.robinhood.com" } },
+  testnet: true,
+});
+
+export const EXPLORER = robinhoodTestnet.blockExplorers.default.url;
+export const FAUCET = "https://faucet.testnet.chain.robinhood.com";
+
+const factory = process.env.NEXT_PUBLIC_FACTORY_ADDRESS ?? "";
+export const FACTORY_ADDRESS: Address | null = isAddress(factory) ? factory : null;
+
+export const publicClient = () =>
+  createPublicClient({ chain: robinhoodTestnet, transport: http(undefined, { timeout: 12_000, retryCount: 2 }) });
+
+export const short = (value: string, size = 4) => `${value.slice(0, size + 2)}...${value.slice(-size)}`;
