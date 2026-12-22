@@ -17,6 +17,7 @@ All endpoints are served under `/api`. Errors return `{ "error": "message" }`. R
 | POST | `/api/alerts/watches`, `/api/alerts/watches/remove` | Edit the watchlist: `address` (wallet session) |
 | POST | `/api/alerts/delete` | Delete everything stored for the wallet (wallet session) |
 | POST | `/api/alerts/run` | Run one check (`CRON_SECRET` bearer) |
+| GET | `/api/ai/status` | Configured AI models |
 | POST | `/api/ai/draft` | Draft fields from `description` |
 | POST | `/api/ai/explain` | Explain a report: `scanId` |
 | POST | `/api/simulations` | Gas estimate: `name`, `symbol`, `supply` |

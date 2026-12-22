@@ -21,7 +21,7 @@ export default function Scanner() {
 }
 
 function Report({ report: r }: { report: ScanReport }) {
-  const [text, setText] = useState<string[] | null>(null);
+  const [text, setText] = useState<{ provider: string; paragraphs: string[] } | null>(null);
   const [busy, setBusy] = useState(false);
   const [watched, setWatched] = useStored<Watched[]>("watched", NO_WATCHED);
   const toast = useToast();
@@ -29,7 +29,7 @@ function Report({ report: r }: { report: ScanReport }) {
 
   const explain = async () => {
     setBusy(true);
-    try { setText((await api<{ paragraphs: string[] }>("/api/ai/explain", { scanId: r.id })).paragraphs); }
+    try { setText(await api<{ provider: string; paragraphs: string[] }>("/api/ai/explain", { scanId: r.id })); }
     catch (e) { toast((e as Error).message, "error"); }
     setBusy(false);
   };
@@ -51,11 +51,23 @@ function Report({ report: r }: { report: ScanReport }) {
         <Panel className="min-w-0">
           <h2 className="text-xl font-bold break-words">{r.token.name ?? "Unnamed contract"} <span className="text-neon">{r.token.symbol}</span></h2>
           <a href={`${EXPLORER}/address/${r.address}`} target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center gap-1 font-mono text-xs break-all text-mute underline">{r.address}<ExternalLink className="size-3 shrink-0" /></a>
-          <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">{[["Total supply", supply], ["Block", r.blockNumber], ["Block time (UTC)", r.blockTime.replace("T", " ").slice(0, 19)], ["Source verified", r.sourceVerified === null ? "Unavailable" : r.sourceVerified ? "Yes" : "No"], ["Owner", r.owner ? short(r.owner) : "Not exposed"], ["Liquidity", "Unavailable"]].map(([k, v]) => <div key={k} className="min-w-0"><dt className="text-xs text-mute">{k}</dt><dd className="font-mono break-all">{v}</dd></div>)}</dl>
+          <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">{[["Total supply", supply], ["Block", r.blockNumber], ["Block time (UTC)", r.blockTime.replace("T", " ").slice(0, 19)], ["Source verified", r.sourceVerified === null ? "Unavailable" : r.sourceVerified ? "Yes" : "No"], ["Owner", r.owner ? short(r.owner) : "Not exposed"], ["Liquidity", !r.liquidity.available ? "Unavailable" : r.liquidity.pools.length ? `${r.liquidity.weth.toLocaleString("en-US", { maximumFractionDigits: 3 })} WETH` : "No Synthra pool"]].map(([k, v]) => <div key={k} className="min-w-0"><dt className="text-xs text-mute">{k}</dt><dd className="font-mono break-all">{v}</dd></div>)}</dl>
           <div className="mt-4 flex flex-wrap gap-2"><Button loading={busy} onClick={explain}><Sparkles className="size-4" />Explain</Button><Button variant="ghost" disabled={watching} onClick={watch}><BellPlus className="size-4" />{watching ? "Watching" : "Watch"}</Button><Button variant="ghost" onClick={download}><Download className="size-4" />JSON</Button></div>
         </Panel>
       </div>
-      {text && <Panel><h3 className="mb-2 flex items-center gap-2 font-bold"><Sparkles className="size-4 text-neon" />In plain language</h3><p className="mb-3 text-xs text-mute">Template-based summary of the rule results. No external AI model is connected.</p>{text.map((p, i) => <motion.p key={i} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.25 }} className="mb-2 text-sm break-words">{p}</motion.p>)}</Panel>}
+      {text && <Panel><h3 className="mb-2 flex items-center gap-2 font-bold"><Sparkles className="size-4 text-neon" />In plain language</h3><p className="mb-3 text-xs text-mute">{text.provider === "rules" ? "Template-based summary of the rule results. No AI model was used." : `Written by ${text.provider} from the rule results. AI can be wrong. The score comes from the rules.`}</p>{text.paragraphs.map((p, i) => <motion.p key={i} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.25 }} className="mb-2 text-sm break-words">{p}</motion.p>)}</Panel>}
+      {r.liquidity.available && r.liquidity.pools.length > 0 && (
+        <Panel>
+          <h3 className="mb-1 font-bold">Liquidity pools</h3>
+          <p className="mb-3 text-xs text-mute">{r.liquidity.source}, at the scan block. Balances are not the same as tradable depth.</p>
+          {r.liquidity.pools.map((p) => (
+            <a key={p.address} href={`${EXPLORER}/address/${p.address}`} target="_blank" rel="noreferrer" className="flex flex-wrap justify-between gap-x-4 border-t border-line py-2 text-sm hover:text-neon">
+              <span className="font-mono">{short(p.address)} <span className="text-xs text-mute">fee {p.fee / 10_000}%</span></span>
+              <span className="font-mono">{Number(p.weth).toLocaleString("en-US", { maximumFractionDigits: 3 })} WETH + {Number(p.token).toLocaleString("en-US", { maximumFractionDigits: 2 })} {r.token.symbol}</span>
+            </a>
+          ))}
+        </Panel>
+      )}
       <div className="space-y-2">{[...r.findings].sort((a, b) => b.weight - a.weight).map((f, i) => <FindingRow key={f.id} finding={f} index={i} />)}</div>
       <Panel>
         <h3 className="font-bold">Holder distribution</h3>

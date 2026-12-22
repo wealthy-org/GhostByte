@@ -3,12 +3,14 @@ import { privateKeyToAccount } from "viem/accounts";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { createStore, type Store } from "@ghostbyte/db";
 
-const state = vi.hoisted(() => ({ store: null as unknown, supply: "100", broken: false, inbox: [] as { text: string; date: number }[], sent: [] as string[] }));
+const state = vi.hoisted(() => ({ store: null as unknown, supply: "100", broken: false, moved: false, inbox: [] as { text: string; date: number }[], sent: [] as string[] }));
 vi.mock("@ghostbyte/db", async (original) => ({ ...(await original<object>()), getStore: () => state.store }));
 vi.mock("@ghostbyte/scanner/scan", () => ({
   ScanError: class extends Error {},
   scanToken: async () => ({ owner: null, paused: null, score: 0, codeHash: "0x1", blockNumber: "1", token: { symbol: "OWL.com\n", totalSupply: state.supply } }),
 }));
+
+vi.mock("@ghostbyte/alerts/transfers", () => ({ largeTransfers: async () => (state.moved ? [{ from: `0x${"1".repeat(40)}`, to: `0x${"2".repeat(40)}`, value: 50n, block: 2n }] : []) }));
 
 const account = privateKeyToAccount(`0x${"1".repeat(64)}`);
 const token = `0x${"a".repeat(40)}`;
@@ -65,6 +67,11 @@ describe("Telegram alerts", () => {
     expect((await request("/alerts/run", {}, "cron")).data.sent).toBe(1);
     expect((await request("/alerts/run", {}, "cron")).data.sent).toBe(0);
     expect(state.sent[0]).toContain("Total supply changed");
+
+    state.moved = true;
+    expect((await request("/alerts/run", {}, "cron")).data.sent).toBe(1);
+    expect(state.sent.at(-1)).toContain("Large transfer of 25% of supply");
+    state.moved = false;
 
     state.broken = true;
     state.supply = "300";

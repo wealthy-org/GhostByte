@@ -8,7 +8,8 @@ import { Button, Empty, PageHeader, Panel, api } from "@ghostbyte/ui/ui";
 import { short } from "@ghostbyte/shared/chain";
 import type { Launch } from "@ghostbyte/shared/types";
 
-type Row = { address: string; name: string; symbol: string; meta: string; time?: string; confirmed?: boolean };
+type Row = { address: string; name: string; symbol: string; meta: string; time?: string; confirmed?: boolean; weth: number | null };
+const liquidity = (weth: number | null) => (weth === null ? "Liquidity unavailable" : weth === 0 ? "No Synthra pool" : `${weth.toLocaleString("en-US", { maximumFractionDigits: 2 })} WETH pooled`);
 const PAGE = 8;
 
 export default function RadarPage() {
@@ -25,12 +26,12 @@ export default function RadarPage() {
     setRows(null); setNote("");
     try {
       if (tab === "network") {
-        const d = await api<{ updatedAt: string; tokens: { address: string; name: string; symbol: string; holders: number }[] }>("/api/radar");
-        setRows(d.tokens.map((t) => ({ ...t, meta: `${t.holders.toLocaleString("en-US")} holders` }))); setUpdated(d.updatedAt);
+        const d = await api<{ updatedAt: string; tokens: { address: string; name: string; symbol: string; holders: number; weth: number | null }[] }>("/api/radar");
+        setRows(d.tokens.map((t) => ({ ...t, meta: `${t.holders.toLocaleString("en-US")} holders`, weth: t.weth }))); setUpdated(d.updatedAt);
       } else {
-        const d = await api<{ updatedAt: string; factory: string | null; launches: Launch[] }>("/api/launches");
+        const d = await api<{ updatedAt: string; factory: string | null; launches: (Launch & { weth: number | null })[] }>("/api/launches");
         if (!d.factory) setNote("No factory address is configured, so there are no factory events to show. See the README to deploy one.");
-        setRows(d.launches.map((l) => ({ address: l.token, name: l.name, symbol: l.symbol, time: l.time, confirmed: l.confirmed, meta: l.confirmed ? "Confirmed" : "Pending confirmations" }))); setUpdated(d.updatedAt);
+        setRows(d.launches.map((l) => ({ address: l.token, name: l.name, symbol: l.symbol, time: l.time, confirmed: l.confirmed, meta: l.confirmed ? "Confirmed" : "Pending confirmations", weth: l.weth }))); setUpdated(d.updatedAt);
       }
     } catch (e) { setRows([]); setNote((e as Error).message); }
   }, [tab]);
@@ -41,7 +42,7 @@ export default function RadarPage() {
 
   return (
     <>
-      <PageHeader icon={RadarIcon} title="Ghost Radar" text="Volume and liquidity are not shown because no verified DEX source is integrated. A listing is not an endorsement." />
+      <PageHeader icon={RadarIcon} title="Ghost Radar" text="Liquidity is the WETH held in Synthra pools, a third-party testnet DEX. Volume is not shown. A listing is not an endorsement." />
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <div className="flex border border-line p-1">{([["network", "Explorer index"], ["launches", "GHOSTBYTE launches"]] as const).map(([id, l]) => <button key={id} onClick={() => setTab(id)} className={`relative px-3 py-1.5 text-sm ${tab === id ? "text-ink" : "text-mute"}`}>{tab === id && <motion.span layoutId="radar-tab" className="cut-sm absolute inset-0 bg-neon" />}<span className="relative font-medium">{l}</span></button>)}</div>
         <input aria-label="Filter tokens" className="field !w-52" placeholder="Filter by name or address" value={query} onChange={(e) => { setQuery(e.target.value); setPage(0); }} />
@@ -58,7 +59,7 @@ export default function RadarPage() {
                 <Link href={`/app/scanner?address=${r.address}`} className="group flex items-center gap-3 border-b border-line py-2.5 transition-all hover:pl-2">
                   <TokenIcon address={r.address} />
                   <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{r.name} <span className="text-neon">{r.symbol}</span></span><span className="font-mono text-xs text-mute">{short(r.address, 6)}</span></span>
-                  <span className="text-right text-xs text-mute">{r.meta}</span><ScanSearch className="size-4 shrink-0 text-mute group-hover:text-neon" />
+                  <span className="text-right text-xs text-mute">{r.meta}<span className={`block ${r.weth ? "text-neon" : ""}`}>{liquidity(r.weth)}</span></span><ScanSearch className="size-4 shrink-0 text-mute group-hover:text-neon" />
                 </Link>
               </motion.div>
             ))}</AnimatePresence>}

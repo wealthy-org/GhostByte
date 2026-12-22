@@ -6,11 +6,11 @@ import { useEffect, useRef, useState } from "react";
 import { Logo } from "@ghostbyte/ui/logo";
 
 const STAGES = [
-  { word: "Draft", title: "One sentence becomes a token", text: "The assistant fills name, symbol and supply with fixed rules. Every field stays yours to edit.", href: "/app/launch", cta: "Open Launch" },
+  { word: "Draft", title: "One sentence becomes a token", text: "The assistant fills name, symbol and supply. Every field stays yours to edit.", href: "/app/launch", cta: "Open Launch" },
   { word: "Simulate", title: "Shape the supply first", text: "Preview allocation, vesting over 48 months and the gas estimate before anything exists.", href: "/app/simulator", cta: "Open Simulator" },
   { word: "Inspect", title: "Read the permissions", text: "Bytecode and storage are checked at one block. Each flag comes with its evidence and limits.", href: "/app/scanner", cta: "Open AI Scanner" },
   { word: "Sign", title: "Only you can deploy", text: "Your wallet signs. Keys never leave it, and the token has no owner and no mint.", href: "/app/launch", cta: "Review a launch" },
-  { word: "Watch", title: "Notice when things change", text: "Track owner, supply, code and pause state while the page is open.", href: "/app/alerts", cta: "Open Alerts" },
+  { word: "Watch", title: "Notice when things change", text: "Track owner, supply, code and pause state in the app or through Telegram.", href: "/app/alerts", cta: "Open Alerts" },
 ];
 
 function Typing({ text }: { text: string }) {

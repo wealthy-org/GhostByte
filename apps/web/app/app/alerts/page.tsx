@@ -46,7 +46,7 @@ export default function Alerts() {
 
   return (
     <>
-      <PageHeader icon={Bell} title="Ghost Alerts" text="In-app alerts while this page is open, and Telegram alerts while it is closed. Liquidity, large-transfer and Discord alerts are planned." />
+      <PageHeader icon={Bell} title="Ghost Alerts" text="In-app alerts while this page is open, and Telegram alerts while it is closed. Telegram also reports transfers of 5% of supply or more. Liquidity and Discord alerts are planned." />
       <div className="mb-4 flex flex-wrap items-center gap-4"><Button loading={busy} disabled={!watched.length} onClick={check}><RefreshCw className="size-4" />Check now</Button><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} className="accent-[#03fadb]" />Auto-check every 2 minutes</label></div>
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel>

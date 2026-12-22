@@ -67,7 +67,7 @@ export function TelegramAlerts() {
   return (
     <Panel className="mt-4">
       <h2 className="mb-1 flex items-center gap-2 font-bold"><Send className="size-4 text-neon" />Telegram alerts</h2>
-      <p className="mb-4 text-sm text-mute">Checked on a schedule, even when this site is closed. Checks can be delayed, so do not rely on them for urgent decisions.</p>
+      <p className="mb-4 text-sm text-mute">Checked on a schedule, even when this site is closed: contract changes and transfers of 5% of supply or more. Checks can be delayed, so do not rely on them for urgent decisions.</p>
       {available === false ? (
         <p className="text-sm text-amber-300">Telegram alerts are not set up on this server yet.</p>
       ) : available === null ? (

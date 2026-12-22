@@ -19,6 +19,10 @@ export default function Privacy() {
           "When you use Telegram alerts: your wallet address, your Telegram chat ID, your watched token addresses and their last checked values. The bot reads recent messages sent to it to find the Start and Stop commands.",
           "Your IP address is used briefly to limit request rates. Hosting providers may keep request logs.",
         ] },
+        { title: "AI model", body: [
+          "When a model is configured, your token description and the rule findings of a scan are sent to Google Gemini or Groq to write the draft or explanation. Wallet addresses of users are not added.",
+          "On Google's free tier, this content may be used to improve Google products and may be read by human reviewers. Do not type personal or secret information.",
+        ] },
         { title: "Services involved", body: [
           "Vercel hosts the site, Neon stores the database, Telegram delivers messages, and the Robinhood Chain RPC and explorer answer blockchain queries. Each has its own privacy terms.",
           "Your wallet provider handles your keys and transactions. Your browser talks to it directly.",

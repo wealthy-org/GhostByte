@@ -45,4 +45,4 @@ Browser -> wallet -> Token Factory -> Fixed Supply ERC-20
 
 ## Current limits
 
-Reports, rate limits, sign-in challenges and the launch index are kept in memory and reset when the API restarts. Volume and liquidity are not available.
+Rate limits, sign-in challenges and cached AI explanations are kept in memory and reset when the API restarts. Reports and the launch index are too, unless `DATABASE_URL` is set. Volume is not available; liquidity covers Synthra WETH pools only.

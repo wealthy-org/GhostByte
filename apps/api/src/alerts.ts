@@ -1,11 +1,13 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { Hono, type Context } from "hono";
-import { isAddress } from "viem";
+import { isAddress, type PublicClient } from "viem";
 import { snapshotOf } from "@ghostbyte/alerts/detect";
 import { publicReason, runAlerts, safeName } from "@ghostbyte/alerts/runner";
 import { createTelegram, type Telegram } from "@ghostbyte/alerts/telegram";
+import { largeTransfers } from "@ghostbyte/alerts/transfers";
 import { getStore, type Store } from "@ghostbyte/db";
 import { ScanError, scanToken } from "@ghostbyte/scanner/scan";
+import { publicClient } from "@ghostbyte/shared/chain";
 import { readSession } from "./auth";
 import { rateLimit } from "./limit";
 
@@ -45,7 +47,9 @@ alerts.post("/run", async (c) => {
   const given = c.req.header("authorization") ?? "";
   if (!timingSafeEqual(digest(given), digest(`Bearer ${process.env.CRON_SECRET}`))) return c.json({ error: "Not allowed." }, 401);
   try {
-    return c.json(await runAlerts({ store: c.var.store, telegram: c.var.telegram, scan: scanToken, siteUrl: siteUrl() }));
+    return c.json(await runAlerts({ store: c.var.store, telegram: c.var.telegram, scan: scanToken, siteUrl: siteUrl(),
+      transfers: (token, from, to, supply) => largeTransfers(publicClient() as PublicClient, token, from, to, supply),
+    }));
   } catch (error) {
     console.error("Alert run failed:", (error as Error).message);
     return c.json({ error: "Alert check failed.", reason: publicReason(error) }, 502);

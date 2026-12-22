@@ -7,7 +7,7 @@ import { Button } from "@ghostbyte/ui/ui";
 const CLAIMS = [
   ["This token is safe.", "Here is what the code allows, and what we could not check."],
   ["The price will go up.", "No price, volume or return predictions."],
-  ["Liquidity looks healthy.", "No verified DEX source yet, so no number is shown."],
+  ["Liquidity looks healthy.", "Only Synthra pool balances are shown, with no health verdict."],
   ["Airdrop guaranteed.", "XP has no financial value and promises nothing."],
 ];
 
@@ -35,7 +35,7 @@ const FAQ = [
   ["Does GHOSTBYTE hold my funds or keys?", "No. Transactions are signed in your wallet. The app never asks for a private key or seed phrase."],
   ["Is it on mainnet?", "No. This pre-launch build runs on Robinhood Chain Testnet, chain ID 46630, and has not been audited."],
   ["What does the risk score mean?", "It adds up the weights of the signals found. Higher means more signals. A low score is not a guarantee."],
-  ["Is there an AI model inside?", "Not yet. Drafts and explanations come from fixed rules, so results are repeatable."],
+  ["Is there an AI model inside?", "It can draft token fields and explain reports, with fixed rules as the fallback. It never decides the risk score: that comes from repeatable checks."],
   ["What can I launch?", "A fixed-supply ERC-20 with no owner, no mint and no transfer tax. Other modules are planned and need audits."],
 ];
 

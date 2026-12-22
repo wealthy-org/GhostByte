@@ -1,5 +1,6 @@
 import { keccak256, parseAbi, type Address, type Hex, type PublicClient } from "viem";
 import { EXPLORER, publicClient } from "@ghostbyte/shared/chain";
+import { DEX, readLiquidity, type Liquidity } from "./liquidity";
 import { runRules, type Facts, type Finding } from "./rules";
 
 const abi = parseAbi([
@@ -19,7 +20,7 @@ export type ScanReport = {
   id: string; chainId: number; address: Address; blockNumber: string; blockTime: string; scannedAt: string; codeHash: Hex;
   token: Facts["erc20"]; owner: string | null; paused: boolean | null; score: number; findings: Finding[];
   holders: { available: boolean; source: string; top: Holder[] };
-  liquidity: { available: false; reason: string };
+  liquidity: Liquidity;
   sourceVerified: boolean | null;
   sources: string[]; limitations: string[];
 };
@@ -78,9 +79,10 @@ export async function scanToken(address: Address, atBlock?: bigint): Promise<Sca
   if (!facts) throw new ScanError("No contract code at this address on Robinhood Chain Testnet at the selected block.");
   const { findings, score } = runRules(facts);
 
-  const [holderData, contractData] = await Promise.all([
+  const [holderData, contractData, [liquidity]] = await Promise.all([
     explorer<{ items: { address: { hash: string; is_contract: boolean }; value: string }[] }>(`/tokens/${address}/holders`),
     explorer<{ is_verified?: boolean }>(`/smart-contracts/${address}`),
+    readLiquidity(client, [{ address, decimals: facts.erc20.decimals }], block.number),
   ]);
   const supply = BigInt(facts.erc20.totalSupply ?? "0");
   const top = holderData && supply > 0n
@@ -96,9 +98,9 @@ export async function scanToken(address: Address, atBlock?: bigint): Promise<Sca
     codeHash: keccak256(facts.bytecode as Hex),
     token: facts.erc20, owner: facts.owner, paused: facts.paused, score, findings,
     holders: { available: top.length > 0, source: "Blockscout explorer index (current, not pinned to the scan block)", top },
-    liquidity: { available: false, reason: "No verified DEX source is integrated." },
+    liquidity: liquidity!,
     sourceVerified: contractData ? Boolean(contractData.is_verified) : null,
     sources: ["Public RPC: rpc.testnet.chain.robinhood.com", "Explorer API: explorer.testnet.chain.robinhood.com"],
-    limitations: ["Static bytecode matching only. No execution traces or source review.", "Holder data and source status do not affect the score.", "The public RPC may not serve state for old blocks."],
+    limitations: ["Static bytecode matching only. No execution traces or source review.", "Holder data, source status and liquidity do not affect the score.", `Liquidity covers only WETH pools on ${DEX.name}, a third-party DEX. Pool balances are not tradable depth.`, "The public RPC may not serve state for old blocks."],
   };
 }

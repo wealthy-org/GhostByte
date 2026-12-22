@@ -1,9 +1,10 @@
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { encodeDeployData, formatEther, isAddress, type PublicClient } from "viem";
-import { rulesProvider, safeDraft } from "@ghostbyte/ai";
+import { modelProviders, rulesProvider, safeDraft, type AiProvider } from "@ghostbyte/ai";
 import { getStore } from "@ghostbyte/db";
 import { readExplorerTokens, readLaunches } from "@ghostbyte/indexer";
+import { readLiquidity } from "@ghostbyte/scanner/liquidity";
 import { ScanError, collectFacts, scanToken, type ScanReport } from "@ghostbyte/scanner/scan";
 import { fixedSupplyToken } from "@ghostbyte/shared/artifacts";
 import { FACTORY_ADDRESS, publicClient, robinhoodTestnet as chain } from "@ghostbyte/shared/chain";
@@ -15,6 +16,22 @@ import { rateLimit } from "./limit";
 const reports = new Map<string, ScanReport>();
 async function findReport(id: string) {
   return reports.get(id) ?? (await getStore()?.findReport<ScanReport>(id).catch(() => null)) ?? undefined;
+}
+const explanations = new Map<string, { provider: string; paragraphs: string[] }>();
+
+/** Tries each configured model, then falls back to the built-in rules. */
+async function withAi<T>(task: (provider: AiProvider) => Promise<T>): Promise<T> {
+  for (const provider of modelProviders()) {
+    try { return await task(provider); }
+    catch (error) { console.error("AI provider failed:", provider.id, (error as Error).message); }
+  }
+  return task(rulesProvider);
+}
+
+/** Adds the WETH held in DEX pools to each row, or null when it could not be read. */
+async function withLiquidity<T>(rows: T[], token: (row: T) => string) {
+  const found = await readLiquidity(publicClient() as PublicClient, rows.map((r) => ({ address: token(r) as `0x${string}` })));
+  return rows.map((r, i) => { const l = found[i]!; return { ...r, weth: l.available ? l.weth : null }; });
 }
 const body = async (c: { req: { json(): Promise<unknown> } }) => ((await c.req.json().catch(() => null)) ?? {}) as Record<string, unknown>;
 
@@ -70,7 +87,7 @@ app.get("/tokens/:chainId/:address", rateLimit(), async (c) => {
 
 app.post("/ai/draft", rateLimit(30), async (c) => {
   const description = String((await body(c)).description ?? "").slice(0, 600);
-  return description.trim() ? c.json(await safeDraft(rulesProvider, description)) : c.json({ error: "Describe your token first." }, 400);
+  return description.trim() ? c.json(await withAi((provider) => safeDraft(provider, description))) : c.json({ error: "Describe your token first." }, 400);
 });
 app.post("/ai/explain", rateLimit(30), async (c) => {
   const id = String((await body(c)).scanId ?? "");
@@ -78,8 +95,17 @@ app.post("/ai/explain", rateLimit(30), async (c) => {
   // Serverless hosts may answer from another instance. The id holds block and address, so the scan can be repeated.
   const [, block, address] = id.match(/^(\d{1,18})-(0x[0-9a-f]{40})$/i) ?? [];
   if (!report && address) report = await scanToken(address as `0x${string}`, BigInt(block)).catch(() => undefined);
-  return report ? c.json({ provider: rulesProvider.id, paragraphs: await rulesProvider.explain(report.score, report.findings) }) : c.json({ error: "Run a scan first." }, 404);
+  if (!report) return c.json({ error: "Run a scan first." }, 404);
+  const cached = explanations.get(report.id);
+  if (cached) return c.json(cached);
+  const result = await withAi(async (provider) => ({ provider: provider.id, paragraphs: await provider.explain(report.score, report.findings) }));
+  if (result.provider !== rulesProvider.id) {
+    explanations.set(report.id, result);
+    if (explanations.size > 200) explanations.delete(explanations.keys().next().value!);
+  }
+  return c.json(result);
 });
+app.get("/ai/status", (c) => c.json({ models: modelProviders().map((p) => p.id) }));
 
 app.post("/simulations", rateLimit(), async (c) => {
   const input = await body(c);
@@ -98,11 +124,11 @@ app.post("/simulations", rateLimit(), async (c) => {
 });
 
 app.get("/launches", rateLimit(30), async (c) => {
-  try { return c.json({ factory: FACTORY_ADDRESS, updatedAt: new Date().toISOString(), launches: await readLaunches() }); }
+  try { return c.json({ factory: FACTORY_ADDRESS, updatedAt: new Date().toISOString(), launches: await withLiquidity(await readLaunches(), (l) => l.token) }); }
   catch { return c.json({ error: "Could not read factory events." }, 502); }
 });
 app.get("/radar", rateLimit(30), async (c) => {
-  try { return c.json({ updatedAt: new Date().toISOString(), tokens: await readExplorerTokens() }); }
+  try { return c.json({ updatedAt: new Date().toISOString(), tokens: await withLiquidity(await readExplorerTokens(), (t) => t.address) }); }
   catch { return c.json({ error: "The explorer index is unavailable right now." }, 502); }
 });
 

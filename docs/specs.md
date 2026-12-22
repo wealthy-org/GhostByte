@@ -13,7 +13,7 @@ A fixed-supply ERC-20 with 18 decimals. The full supply is minted once to the cr
 
 ## Launch assistant
 
-Drafts fields from one sentence with fixed rules. No external AI model is connected. All output is validated again and stays editable.
+Drafts fields from one sentence and explains scan reports. With `GEMINI_API_KEY` or `GROQ_API_KEY` set, an AI model writes the text (Gemini first, then Groq); without a key or when a model fails, fixed rules do. Model output is validated, explanations that claim a token is safe are rejected, and the score always comes from the rules. The text you type and the report facts are sent to the model provider.
 
 ## Scanner and Shield
 
@@ -25,7 +25,9 @@ Previews allocation, cliff and linear vesting over 48 months, and estimates depl
 
 ## Radar and Alerts
 
-Radar shows the explorer token index and factory launch events. Alerts compare snapshots for owner, supply, code, pause state and score.
+Radar shows the explorer token index and factory launch events. Alerts compare snapshots for owner, supply, code, pause state and score. Telegram alerts also report single transfers of at least 5% of supply (up to the last 90,000 blocks per check).
+
+Liquidity is the WETH and token balance of Synthra V3 WETH pools, a third-party testnet DEX. Other DEXs and pairs are not counted, balances are not tradable depth, and liquidity does not affect the score.
 
 ## Community modules
 

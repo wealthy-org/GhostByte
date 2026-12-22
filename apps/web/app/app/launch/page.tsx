@@ -42,8 +42,8 @@ export default function Launch() {
   const assist = async () => {
     setBusy("draft");
     try {
-      const result = await api<{ draft: TokenDraft; notes: string[] }>("/api/ai/draft", { description: prompt });
-      setDraft(result.draft); setNotes(result.notes); setEstimate(null); setAgreed(false); go(1);
+      const result = await api<{ draft: TokenDraft; notes: string[]; provider: string }>("/api/ai/draft", { description: prompt });
+      setDraft(result.draft); setNotes([...result.notes, result.provider === "rules" ? "Drafted with fixed rules. Check every field." : `Drafted by ${result.provider}. Check every field.`]); setEstimate(null); setAgreed(false); go(1);
     } catch (e) { toast(errorText(e), "error"); }
     setBusy("");
   };
@@ -128,7 +128,7 @@ export default function Launch() {
               ) : step === 0 ? (
                 <div className="space-y-4">
                   <h2 className="flex items-center gap-2 text-lg font-bold"><WandSparkles className="size-5 text-neon" />Launch Assistant</h2>
-                  <p className="text-sm text-mute">Describe the token in one sentence. The assistant drafts the fields with fixed rules (no external AI model is connected), and you can edit all of them.</p>
+                  <p className="text-sm text-mute">Describe the token in one sentence. The assistant drafts the fields with an AI model when one is set up, otherwise with fixed rules. You can edit all of them. Do not type personal or secret information.</p>
                   <textarea aria-label="Token description" rows={4} maxLength={600} className="field resize-none" placeholder="A token called Night Owl, symbol OWL, with 5 million supply" value={prompt} onChange={(e) => setPrompt(e.target.value)} />
                   <div className="flex flex-wrap gap-3"><Button disabled={!prompt.trim()} loading={busy === "draft"} onClick={assist}><WandSparkles className="size-4" />Draft my token</Button><Button variant="ghost" onClick={() => go(1)}>Fill in manually</Button></div>
                 </div>
