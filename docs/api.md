@@ -15,6 +15,7 @@ All endpoints are served under `/api`. Errors return `{ "error": "message" }`. R
 | GET | `/api/alerts/me` | Link state and watchlist (wallet session) |
 | POST | `/api/alerts/link`, `/api/alerts/link/confirm`, `/api/alerts/unlink` | Connect or disconnect Telegram (wallet session) |
 | POST | `/api/alerts/watches`, `/api/alerts/watches/remove` | Edit the watchlist: `address` (wallet session) |
+| POST | `/api/alerts/delete` | Delete everything stored for the wallet (wallet session) |
 | POST | `/api/alerts/run` | Run one check (`CRON_SECRET` bearer) |
 | POST | `/api/ai/draft` | Draft fields from `description` |
 | POST | `/api/ai/explain` | Explain a report: `scanId` |

@@ -74,5 +74,8 @@ describe("Telegram alerts", () => {
     state.inbox.push({ text: "/stop", date: Math.floor(Date.now() / 1000) + 5 });
     await request("/alerts/run", {}, "cron");
     expect((await request("/alerts/me", undefined, session)).data.linked).toBe(false);
+
+    expect((await request("/alerts/delete", {})).status).toBe(401);
+    expect((await request("/alerts/delete", {}, session)).data).toMatchObject({ linked: false, watches: [] });
   });
 });

@@ -86,6 +86,11 @@ alerts.post("/unlink", async (c) => {
   return overview(c);
 });
 
+alerts.post("/delete", async (c) => {
+  await c.var.store.deleteWallet(c.var.wallet);
+  return overview(c);
+});
+
 alerts.post("/watches", async (c) => {
   const token = await address(c);
   if (!token) return c.json({ error: "Enter a valid contract address." }, 400);

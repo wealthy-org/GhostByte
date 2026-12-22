@@ -99,6 +99,12 @@ export function createStore(db: Database) {
       await db.query("delete from telegram_links where chat_id = $1 and linked_at < $2", [chatId, sentAt]);
     },
 
+    /** Removes everything stored about one wallet. */
+    async deleteWallet(wallet: string) {
+      await migrate();
+      await db.transaction(["watches", "telegram_links", "link_codes", "auth_nonces"].map((table): Statement => [`delete from ${table} where wallet = $1`, [wallet.toLowerCase()]]));
+    },
+
     async listWatches<T>(wallet: string): Promise<{ token: string; name: string; snapshot: T }[]> {
       await migrate();
       return db.query("select token, name, snapshot from watches where wallet = $1 order by name, token", [wallet.toLowerCase()]);

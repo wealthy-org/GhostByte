@@ -1,6 +1,7 @@
 "use client";
 import { AnimatePresence, motion } from "motion/react";
 import { Check, ExternalLink, Send, Trash2 } from "lucide-react";
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { NO_WATCHED, useStored, type Watched } from "@/components/storage";
 import { useToast } from "@/components/toast";
@@ -116,6 +117,15 @@ export function TelegramAlerts() {
           </div>
         </div>
       )}
+      <p className="mt-5 flex flex-wrap gap-x-4 gap-y-2 border-t border-line pt-3 text-xs text-mute">
+        <Link href="/privacy" className="underline hover:text-neon">What we store</Link>
+        {data && (
+          <button disabled={busy} className="underline hover:text-rose-400"
+            onClick={() => { if (window.confirm("Delete your watchlist and Telegram connection from the server?")) { setLink(null); void update("delete", {}); } }}>
+            Delete my server data
+          </button>
+        )}
+      </p>
     </Panel>
   );
 }
