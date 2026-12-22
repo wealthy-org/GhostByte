@@ -1,5 +1,6 @@
 "use client";
-import { ArrowRight, Box, Fuel, Trophy, Rocket } from "lucide-react";
+import { Box, Fuel, Trophy, Rocket } from "lucide-react";
+import { motion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { formatGwei } from "viem";
@@ -39,14 +40,20 @@ export default function Dashboard() {
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {stats.map(({ icon: Icon, label, value }, i) => <Reveal key={i} delay={i * 0.07}><Panel className="h-full"><Icon className="size-5 text-neon" /><div className="mt-3 font-display text-2xl font-bold">{value}</div><div className="text-xs text-mute">{label}</div></Panel></Reveal>)}
       </div>
-      <h2 className="mt-10 mb-4 text-lg font-bold">Modules</h2>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <h2 className="mt-12 mb-6 text-lg font-bold">Modules</h2>
+      <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
         {MODULES.slice(1).map(({ href, label, icon: Icon, text }, i) => (
-          <Reveal key={href} delay={(i % 2) * 0.06}>
-            <Link href={href} className="group block"><Panel className="flex items-center gap-4"><Icon className="size-6 shrink-0 text-neon transition-transform group-hover:scale-125" /><div className="min-w-0"><h3 className="font-bold">{label}</h3><p className="text-sm text-mute">{text}</p></div><ArrowRight className="ml-auto size-4 shrink-0 text-mute transition group-hover:translate-x-1.5 group-hover:text-neon" /></Panel></Link>
-          </Reveal>
+          <motion.li key={href} initial={{ opacity: 0, scale: 0.6, rotate: -8 }} animate={{ opacity: 1, scale: 1, rotate: 0 }} transition={{ delay: 0.15 + i * 0.05, type: "spring", stiffness: 220, damping: 18 }}>
+            <Link href={href} className="group block h-full" aria-label={`${label}: ${text}`}>
+              <Panel className="flex h-full flex-col items-center gap-3 !py-6 text-center transition-transform duration-300 group-hover:-translate-y-2">
+                <span className="relative grid size-16 place-items-center"><span className="hex absolute inset-0 bg-line transition-all duration-500 group-hover:rotate-180 group-hover:bg-neon" /><Icon className="relative size-6 text-neon transition-colors group-hover:text-ink" /></span>
+                <h3 className="font-bold">{label}</h3>
+                <p className="text-xs text-mute">{text}</p>
+              </Panel>
+            </Link>
+          </motion.li>
         ))}
-      </div>
+      </ul>
     </>
   );
 }
