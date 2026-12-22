@@ -1,0 +1,13 @@
+{
+  "name": "@ghostbyte/shared",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./*": "./src/*.ts"
+  },
+  "dependencies": {
+    "viem": "^2.58.15"
+  }
+}
