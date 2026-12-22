@@ -56,12 +56,15 @@ git add contracts/deployments/46630.json
 git add contracts/package.json
 git add contracts/scripts/compile.mjs
 git add contracts/scripts/deploy-factory.mjs
+git add contracts/scripts/solc-input.mjs
+git add contracts/scripts/verify.mjs
 git add contracts/src/FixedSupplyToken.sol
 git add contracts/src/TokenFactory.sol
 git add contracts/test/anvil.ts
 git add contracts/test/factory.integration.test.ts
 git add contracts/test/security.test.ts
 git add contracts/test/token.unit.test.ts
+git add contracts/test/verify-input.test.ts
 git commit -m "feat(contracts): add token, factory, scripts, deployments and tests"
 ```
 
@@ -117,6 +120,7 @@ git commit -m "feat(api): add endpoints, wallet auth and rate limiting"
 
 ```bash
 git add apps/web/components/brands.tsx
+git add apps/web/components/launch-list.tsx
 git add apps/web/components/modules.ts
 git add apps/web/components/providers.tsx
 git add apps/web/components/storage.ts
