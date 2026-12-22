@@ -4,6 +4,7 @@ import { motion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { formatGwei } from "viem";
+import { LaunchList } from "@/components/launch-list";
 import { MODULES } from "@/components/modules";
 import { NO_ACTIVITY, NO_LAUNCHES, missions, useStored, type Activity, type LaunchRecord } from "@/components/storage";
 import { Counter, PageHeader, Panel, Reveal } from "@ghostbyte/ui/ui";
@@ -40,6 +41,7 @@ export default function Dashboard() {
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {stats.map(({ icon: Icon, label, value }, i) => <Reveal key={i} delay={i * 0.07}><Panel className="h-full"><Icon className="size-5 text-neon" /><div className="mt-3 font-display text-2xl font-bold">{value}</div><div className="text-xs text-mute">{label}</div></Panel></Reveal>)}
       </div>
+      <LaunchList />
       <h2 className="mt-12 mb-6 text-lg font-bold">Modules</h2>
       <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
         {MODULES.slice(1).map(({ href, label, icon: Icon, text }, i) => (
