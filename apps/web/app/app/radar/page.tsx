@@ -8,7 +8,7 @@ import { Button, Empty, PageHeader, Panel, api } from "@ghostbyte/ui/ui";
 import { short } from "@ghostbyte/shared/chain";
 import type { Launch } from "@ghostbyte/shared/types";
 
-type Row = { address: string; name: string; symbol: string; meta: string; time?: string };
+type Row = { address: string; name: string; symbol: string; meta: string; time?: string; confirmed?: boolean };
 const PAGE = 8;
 
 export default function RadarPage() {
@@ -18,6 +18,7 @@ export default function RadarPage() {
   const [note, setNote] = useState("");
   const [query, setQuery] = useState("");
   const [age, setAge] = useState("all");
+  const [status, setStatus] = useState("all");
   const [page, setPage] = useState(0);
 
   const load = useCallback(async () => {
@@ -29,13 +30,13 @@ export default function RadarPage() {
       } else {
         const d = await api<{ updatedAt: string; factory: string | null; launches: Launch[] }>("/api/launches");
         if (!d.factory) setNote("No factory address is configured, so there are no factory events to show. See the README to deploy one.");
-        setRows(d.launches.map((l) => ({ address: l.token, name: l.name, symbol: l.symbol, time: l.time, meta: l.confirmed ? "Confirmed" : "Pending confirmations" }))); setUpdated(d.updatedAt);
+        setRows(d.launches.map((l) => ({ address: l.token, name: l.name, symbol: l.symbol, time: l.time, confirmed: l.confirmed, meta: l.confirmed ? "Confirmed" : "Pending confirmations" }))); setUpdated(d.updatedAt);
       }
     } catch (e) { setRows([]); setNote((e as Error).message); }
   }, [tab]);
   useEffect(() => { setPage(0); load(); }, [load]);
 
-  const shown = (rows ?? []).filter((r) => `${r.name} ${r.symbol} ${r.address}`.toLowerCase().includes(query.toLowerCase())).filter((r) => age === "all" || !r.time || Date.now() - Date.parse(r.time) < Number(age) * 3_600_000);
+  const shown = (rows ?? []).filter((r) => `${r.name} ${r.symbol} ${r.address}`.toLowerCase().includes(query.toLowerCase())).filter((r) => status === "all" || r.confirmed === undefined || r.confirmed === (status === "confirmed")).filter((r) => age === "all" || !r.time || Date.now() - Date.parse(r.time) < Number(age) * 3_600_000);
   const pages = Math.max(1, Math.ceil(shown.length / PAGE));
 
   return (
@@ -45,6 +46,7 @@ export default function RadarPage() {
         <div className="flex border border-line p-1">{([["network", "Explorer index"], ["launches", "GHOSTBYTE launches"]] as const).map(([id, l]) => <button key={id} onClick={() => setTab(id)} className={`relative px-3 py-1.5 text-sm ${tab === id ? "text-ink" : "text-mute"}`}>{tab === id && <motion.span layoutId="radar-tab" className="cut-sm absolute inset-0 bg-neon" />}<span className="relative font-medium">{l}</span></button>)}</div>
         <input aria-label="Filter tokens" className="field !w-52" placeholder="Filter by name or address" value={query} onChange={(e) => { setQuery(e.target.value); setPage(0); }} />
         {tab === "launches" && <select aria-label="Age" className="field !w-40" value={age} onChange={(e) => { setAge(e.target.value); setPage(0); }}><option value="all">Any age</option><option value="24">Last 24 hours</option><option value="168">Last 7 days</option></select>}
+        {tab === "launches" && <select aria-label="Status" className="field !w-40" value={status} onChange={(e) => { setStatus(e.target.value); setPage(0); }}><option value="all">Any status</option><option value="confirmed">Confirmed</option><option value="pending">Pending</option></select>}
         <Button variant="ghost" onClick={load}><RefreshCw className={`size-4 ${rows ? "" : "animate-spin"}`} />Refresh</Button>
       </div>
       <div className="grid gap-4 md:grid-cols-[1fr_15rem]">
