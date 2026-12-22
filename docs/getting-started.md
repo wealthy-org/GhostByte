@@ -36,4 +36,12 @@ pnpm contracts:deploy
 pnpm build
 ```
 
+Then publish the source on the explorer:
+
+```bash
+pnpm contracts:verify
+```
+
+To verify a launched token, run `pnpm contracts:verify 0xTokenAddress FixedSupplyToken`.
+
 The address is saved to `contracts/deployments/46630.json`. Use a throwaway testnet key.
