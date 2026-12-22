@@ -59,6 +59,9 @@ importers:
       '@ghostbyte/alerts':
         specifier: workspace:*
         version: link:../../services/alerts
+      '@ghostbyte/api':
+        specifier: workspace:*
+        version: link:../api
       '@ghostbyte/scanner':
         specifier: workspace:*
         version: link:../../services/scanner

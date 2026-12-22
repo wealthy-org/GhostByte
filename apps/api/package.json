@@ -14,7 +14,10 @@
     "@ghostbyte/shared": "workspace:*",
     "@hono/node-server": "^1",
     "hono": "^4",
-    "viem": "^2.58.15",
-    "tsx": "^4"
+    "tsx": "^4",
+    "viem": "^2.58.15"
+  },
+  "exports": {
+    ".": "./src/app.ts"
   }
 }

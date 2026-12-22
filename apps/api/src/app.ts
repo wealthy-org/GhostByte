@@ -57,7 +57,11 @@ app.post("/ai/draft", rateLimit(30), async (c) => {
   return description.trim() ? c.json(await safeDraft(rulesProvider, description)) : c.json({ error: "Describe your token first." }, 400);
 });
 app.post("/ai/explain", rateLimit(30), async (c) => {
-  const report = reports.get(String((await body(c)).scanId ?? ""));
+  const id = String((await body(c)).scanId ?? "");
+  let report = reports.get(id);
+  // Serverless hosts may answer from another instance. The id holds block and address, so the scan can be repeated.
+  const [, block, address] = id.match(/^(\d{1,18})-(0x[0-9a-f]{40})$/i) ?? [];
+  if (!report && address) report = await scanToken(address as `0x${string}`, BigInt(block)).catch(() => undefined);
   return report ? c.json({ provider: rulesProvider.id, paragraphs: await rulesProvider.explain(report.score, report.findings) }) : c.json({ error: "Run a scan first." }, 404);
 });
 
