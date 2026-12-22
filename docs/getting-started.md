@@ -1,0 +1,39 @@
+# Getting started
+
+GHOSTBYTE is a non-custodial launchpad and token intelligence toolkit for **Robinhood Chain Testnet** (chain ID 46630). This is a pre-launch, unaudited build.
+
+## Requirements
+
+- Node.js 20.12 or newer
+- pnpm 10
+- An EVM wallet and test ETH from the [faucet](https://faucet.testnet.chain.robinhood.com)
+
+## Run locally
+
+```bash
+pnpm install
+cp .env.example .env
+pnpm dev
+```
+
+The web app runs on port 3000 and the API on port 4000. The browser only talks to the web app, which forwards `/api` requests to the API.
+
+## Launch your first token
+
+1. Open **Launch** and describe your token, or fill in the fields yourself.
+2. Check the gas estimate and security review.
+3. Connect your wallet and switch to the testnet.
+4. Confirm the details, then sign.
+5. Open the new token in **AI Scanner**.
+
+## Deploy the factory
+
+Deploying the factory is optional. It is required for launches to appear in Radar.
+
+```bash
+# add DEPLOYER_PRIVATE_KEY=0x... to .env first
+pnpm contracts:deploy
+pnpm build
+```
+
+The address is saved to `contracts/deployments/46630.json`. Use a throwaway testnet key.

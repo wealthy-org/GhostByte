@@ -1,0 +1,37 @@
+# API reference
+
+All endpoints are served under `/api`. Errors return `{ "error": "message" }`. Request bodies are limited to 8 KB.
+
+## Endpoints
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/api/chains` | Supported networks |
+| GET | `/api/tokens/:chainId/:address` | Basic token data |
+| POST | `/api/scans` | Scan a contract: `address`, optional `blockNumber` |
+| GET | `/api/scans/:id` | Fetch a recent report |
+| POST | `/api/ai/draft` | Draft fields from `description` |
+| POST | `/api/ai/explain` | Explain a report: `scanId` |
+| POST | `/api/simulations` | Gas estimate: `name`, `symbol`, `supply` |
+| GET | `/api/launches` | Factory launch events |
+| GET | `/api/radar` | Explorer token index |
+
+## Wallet sign-in
+
+| Method | Path | Purpose |
+|---|---|---|
+| POST | `/api/auth/challenge` | Get a single-use message for `address` |
+| POST | `/api/auth/verify` | Send `address` and `signature`, receive a one-hour token |
+| GET | `/api/auth/me` | Read the session with `Authorization: Bearer` |
+
+## Example
+
+```bash
+curl -X POST http://localhost:3000/api/scans \
+  -H "content-type: application/json" \
+  -d '{"address":"0x5884aD2f920c162CFBbACc88C9C51AA75eC09E02"}'
+```
+
+## Rate limits
+
+Most endpoints allow 20 to 30 requests per minute per client.
