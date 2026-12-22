@@ -1,5 +1,5 @@
 {
   "chainId": 46630,
-  "tokenFactory": null,
-  "deployBlock": null
+  "tokenFactory": "0xc7682b41cd10355d54394934130c650417294e17",
+  "deployBlock": 167879335
 }
