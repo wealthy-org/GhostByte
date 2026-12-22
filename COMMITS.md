@@ -5,6 +5,7 @@ Run from the repository root (`git init` first if needed). One `git add` per fil
 ```bash
 git add .env.example
 git add .gitignore
+git add .vercelignore
 git add apps/web/next.config.mjs
 git add apps/web/package.json
 git add apps/web/postcss.config.mjs
@@ -109,6 +110,7 @@ git add apps/api/src/app.ts
 git add apps/api/src/auth.ts
 git add apps/api/src/limit.ts
 git add apps/api/src/server.ts
+git add 'apps/web/app/api/[...path]/route.ts'
 git commit -m "feat(api): add endpoints, wallet auth and rate limiting"
 ```
 

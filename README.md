@@ -21,6 +21,12 @@ pnpm dev                 # web on :3000, API on :4000
 | `pnpm contracts:deploy` | Deploy the factory (needs `DEPLOYER_PRIVATE_KEY`) |
 | `pnpm alerts:worker` | Watch addresses from `WATCH_ADDRESSES` |
 
+## Deploy to Vercel
+
+One project serves the site and the API. Import the repository and set **Root Directory** to `apps/web`; keep the other settings at their defaults. Add `SESSION_SECRET` (any long random text) as an environment variable. Do not add `DEPLOYER_PRIVATE_KEY` or `API_URL`.
+
+Reports, sign-in challenges and rate limits live in memory, so they are not shared between serverless instances.
+
 ## Structure
 
 ```text
