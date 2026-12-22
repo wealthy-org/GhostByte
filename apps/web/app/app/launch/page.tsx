@@ -1,6 +1,6 @@
 "use client";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowLeft, ArrowRight, Check, CircleCheck, ExternalLink, ImagePlus, Rocket, ScanSearch, WandSparkles } from "lucide-react";
+import { Coins, ArrowLeft, ArrowRight, Check, CircleCheck, ExternalLink, ImagePlus, Rocket, ScanSearch, WandSparkles } from "lucide-react";
 import { useState } from "react";
 import { getAddress, parseEventLogs, type Address, type Hex } from "viem";
 import { NO_LAUNCHES, track, useStored, type LaunchRecord } from "@/components/storage";
@@ -179,7 +179,7 @@ export default function Launch() {
             <p className="text-xs text-mute">Live preview</p>
             <motion.div key={image} initial={{ rotateY: 90 }} animate={{ rotateY: 0 }} className="hex mx-auto mt-4 grid size-24 place-items-center bg-neon font-display text-3xl font-bold text-ink">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              {image ? <img src={image} alt="Token logo preview" className="size-full object-cover" /> : draft.symbol.slice(0, 2) || "?"}
+              {image ? <img src={image} alt="Token logo preview" className="size-full object-cover" /> : <Coins className="size-7" aria-hidden />}
             </motion.div>
             <h3 className="mt-3 text-xl font-bold break-words">{draft.name || "Your token"}</h3>
             <p className="font-mono text-sm text-neon">{draft.symbol || "SYMBOL"}</p>

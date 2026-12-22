@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { ChevronLeft, ChevronRight, Radar as RadarIcon, RefreshCw, ScanSearch } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { TokenIcon } from "@/components/token-icon";
 import { Button, Empty, PageHeader, Panel, api } from "@ghostbyte/ui/ui";
 import { short } from "@ghostbyte/shared/chain";
 import type { Launch } from "@ghostbyte/shared/types";
@@ -53,7 +54,7 @@ export default function RadarPage() {
             : <AnimatePresence mode="popLayout">{shown.slice(page * PAGE, (page + 1) * PAGE).map((r, i) => (
               <motion.div key={r.address} layout initial={{ opacity: 0, x: -16 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }} transition={{ delay: i * 0.04 }}>
                 <Link href={`/app/scanner?address=${r.address}`} className="group flex items-center gap-3 border-b border-line py-2.5 transition-all hover:pl-2">
-                  <span className="hex grid size-9 shrink-0 place-items-center bg-line text-xs font-bold text-neon">{r.symbol.slice(0, 2)}</span>
+                  <TokenIcon address={r.address} />
                   <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{r.name} <span className="text-neon">{r.symbol}</span></span><span className="font-mono text-xs text-mute">{short(r.address, 6)}</span></span>
                   <span className="text-right text-xs text-mute">{r.meta}</span><ScanSearch className="size-4 shrink-0 text-mute group-hover:text-neon" />
                 </Link>

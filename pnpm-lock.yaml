@@ -56,6 +56,9 @@ importers:
       '@fontsource/chakra-petch':
         specifier: ^5
         version: 5.3.1
+      '@fortawesome/free-brands-svg-icons':
+        specifier: ^7
+        version: 7.3.1
       '@ghostbyte/alerts':
         specifier: workspace:*
         version: link:../../services/alerts
@@ -95,6 +98,9 @@ importers:
       remark-gfm:
         specifier: ^4
         version: 4.0.1
+      simple-icons:
+        specifier: ^16.41.0
+        version: 16.41.0
       viem:
         specifier: ^2.58.15
         version: 2.58.15(typescript@5.9.3)
@@ -384,6 +390,14 @@ packages:
 
   '@fontsource/chakra-petch@5.3.1':
     resolution: {integrity: sha512-iaiiswPq+z+jp4eNJBheTqhEnU3ykOHTqHBVYqk/g1qOJBfWAFdzTR7d1iFGmL38ZEFdNIPw7PbYkADYdwb7UA==}
+
+  '@fortawesome/fontawesome-common-types@7.3.1':
+    resolution: {integrity: sha512-k0C0sdHmZtAo6dRDtd1Z/qcpyHbL0CKsjV8seMY/21xGhY5Wsv0XRmiI/xEEH4y2c9b1+jvgNs/3EqhV27yUEA==}
+    engines: {node: '>=6'}
+
+  '@fortawesome/free-brands-svg-icons@7.3.1':
+    resolution: {integrity: sha512-8eiNzycuFhy3mZsi5EVO8JpO3H8l7/kSCl4Gk4iUew9hJuzYFqAAD6kqgeEup3+YZ9hL+5cjjorGzrRLkYuURg==}
+    engines: {node: '>=6'}
 
   '@foundry-rs/anvil-darwin-amd64@1.7.1':
     resolution: {integrity: sha512-OgwzwY+FsGrsPyDv4mmbhOwARO8s37YHrm2qaNzgSH4VlKnXgJCrnoT7bpgOhLyBPtxXjBT8L2E3b79deesXRg==}
@@ -1600,6 +1614,10 @@ packages:
       '@types/node':
         optional: true
 
+  simple-icons@16.41.0:
+    resolution: {integrity: sha512-29nOUWjDlGmcPn2IOPbYRsvDDPnQgtI3WHv2Fm/BD4eVe8rtdf+h07v4rAEco0B/jx9H3vsFjPbKZzrbzs/xbQ==}
+    engines: {node: '>=0.12.18'}
+
   solc@0.8.30:
     resolution: {integrity: sha512-9Srk/gndtBmoUbg4CE6ypAzPQlElv8ntbnl6SigUBAzgXKn35v87sj04uZeoZWjtDkdzT0qKFcIo/wl63UMxdw==}
     engines: {node: '>=12.0.0'}
@@ -1912,6 +1930,12 @@ snapshots:
   '@fontsource-variable/jetbrains-mono@5.3.1': {}
 
   '@fontsource/chakra-petch@5.3.1': {}
+
+  '@fortawesome/fontawesome-common-types@7.3.1': {}
+
+  '@fortawesome/free-brands-svg-icons@7.3.1':
+    dependencies:
+      '@fortawesome/fontawesome-common-types': 7.3.1
 
   '@foundry-rs/anvil-darwin-amd64@1.7.1':
     optional: true
@@ -3159,6 +3183,8 @@ snapshots:
       '@img/sharp-win32-x64': 0.35.6
       '@types/node': 26.6.12
     optional: true
+
+  simple-icons@16.41.0: {}
 
   solc@0.8.30:
     dependencies:
