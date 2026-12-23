@@ -147,7 +147,13 @@ export function LockForm({ preset, onDone }: { preset?: PlanRow[]; onDone?: (ids
       })}
       <div className="border border-amber-300/40 p-3 text-xs text-amber-200">
         <p className="text-sm font-semibold">Locking cannot be undone or revoked.</p>
-        <p className="mt-1">Experimental and unaudited. Cliff: nothing unlocks. Vest: unlocks bit by bit after the cliff. A month counts as 30 days. Rebasing tokens are not supported.</p>
+        <ul className="mt-1 list-disc space-y-0.5 pl-4">
+          <li>Cliff: nothing unlocks during these months.</li>
+          <li>Vest: after the cliff, tokens unlock bit by bit.</li>
+          <li>A month counts as 30 days.</li>
+          <li>Experimental and unaudited contract.</li>
+          <li>Rebasing tokens are not supported.</li>
+        </ul>
       </div>
       {review ? (
         <div className="space-y-3 border border-neon/50 p-3 text-sm">
@@ -216,7 +222,7 @@ export function VestingPanel() {
           <div className="mb-3 flex flex-wrap items-center gap-3 border border-neon/40 p-3 text-sm">
             <span>Released {released.text} {released.symbol} to the recipient.</span>
             <a className="underline" href={`${EXPLORER}/tx/${released.hash}`} target="_blank" rel="noreferrer">Transaction</a>
-            <ShareButton path={`/lock/${released.id}`} card={`release/${released.id}`} text={`${released.symbol} tokens were released on schedule from a GHOSTBYTE vesting lock on Robinhood Chain testnet.`} />
+            <ShareButton path={`/lock/${released.id}`} card={`release/${released.id}`} text={`Released ${released.text} ${released.symbol} from a GHOSTBYTE vesting lock on Robinhood Chain testnet.`} />
           </div>
         )}
         {rows === null ? <div className="skeleton h-16" />
@@ -234,7 +240,7 @@ export function VestingPanel() {
               }, "Released.")}>Release {amountText(r.claimable, r.decimals)} {r.symbol}</Button>
             </div>
             <Progress released={percent(r.released, r.total)} claimable={percent(r.claimable, r.total)} />
-            <p className="text-xs text-mute">Released {amountText(r.released, r.decimals)}. Ready now {amountText(r.claimable, r.decimals)}. {Date.now() < r.next ? `First unlock after ${day(r.next)}. ` : ""}Fully unlocked {day(r.end)}.</p>
+            <p className="text-xs text-mute">Released {amountText(r.released, r.decimals)}. Ready now {amountText(r.claimable, r.decimals)}. {Date.now() < r.next ? `Next unlock: ${day(r.next)}. ` : Date.now() < r.end ? "Next unlock: continuous, a little more every second. " : ""}Fully unlocked {day(r.end)}.</p>
           </div>
         ))}
       </Panel>

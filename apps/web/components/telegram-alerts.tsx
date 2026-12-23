@@ -35,7 +35,12 @@ export function TelegramAlerts() {
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => { api<{ available: boolean }>("/api/alerts/config").then((c) => setAvailable(c.available)).catch(() => setAvailable(false)); }, []);
+  const [unreachable, setUnreachable] = useState(false);
+  useEffect(() => {
+    const slow = setTimeout(() => setUnreachable(true), 10_000);
+    api<{ available: boolean }>("/api/alerts/config").then((c) => { setAvailable(c.available); setUnreachable(false); }).catch(() => setUnreachable(true)).finally(() => clearTimeout(slow));
+    return () => clearTimeout(slow);
+  }, []);
 
   const run = useCallback(async (task: () => Promise<void>) => {
     setBusy(true);
@@ -81,7 +86,9 @@ export function TelegramAlerts() {
     <Panel className="mt-4">
       <h2 className="mb-1 flex items-center gap-2 font-bold"><Send className="size-4 text-neon" />Telegram alerts</h2>
       <p className="mb-4 text-sm text-mute">Checked on a schedule, even when this site is closed: contract changes and transfers of 5% of supply or more. Checks can be delayed, so do not rely on them for urgent decisions.</p>
-      {available === false ? (
+      {unreachable && available === null ? (
+        <p className="text-sm text-amber-300">Could not check Telegram right now. Reload the page to try again.</p>
+      ) : available === false ? (
         <p className="text-sm text-amber-300">Telegram alerts are not set up on this server yet.</p>
       ) : available === null ? (
         <p className="text-sm text-mute">Checking if Telegram alerts are available...</p>

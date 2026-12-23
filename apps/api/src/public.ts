@@ -1,10 +1,10 @@
-import { erc20Abi, getAddress, hexToString, isAddress, pad, size, slice, toEventSelector, type Abi, type Address, type PublicClient } from "viem";
+import { erc20Abi, getAddress, hexToString, isAddress, pad, parseAbiItem, size, slice, toEventSelector, type Abi, type Address, type PublicClient } from "viem";
 import { readLaunches } from "@ghostbyte/indexer";
 import { readLogs } from "@ghostbyte/indexer/explorer";
 import { runRules } from "@ghostbyte/scanner/rules";
 import { scanToken } from "@ghostbyte/scanner/scan";
 import { logoRegistry, fixedSupplyToken, stakingPool, vestingVault } from "@ghostbyte/shared/artifacts";
-import { EXPLORER, LOGOS_ADDRESS, VAULT_ADDRESS, publicClient } from "@ghostbyte/shared/chain";
+import { EXPLORER, FACTORY_ADDRESS, LOGOS_ADDRESS, VAULT_ADDRESS, publicClient } from "@ghostbyte/shared/chain";
 
 /** Read-only data for public pages and share cards. Everything comes from the chain or the explorer. */
 const client = () => publicClient() as PublicClient;
@@ -30,7 +30,7 @@ export async function logoOf(token: Address, author: Address): Promise<string | 
 }
 
 export type LockInfo = {
-  id: string; token: Address; symbol: string; decimals: number; beneficiary: Address; funder: Address; vault: Address;
+  id: string; token: Address; name: string; symbol: string; decimals: number; beneficiary: Address; funder: Address; vault: Address;
   total: bigint; released: bigint; claimable: bigint; supply: bigint; start: number; unlockStart: number; end: number; logo?: string;
 };
 
@@ -47,14 +47,15 @@ export function lockData(id: string): Promise<LockInfo | null> {
       });
     if (!s) return null;
     const token = { address: s.token, abi: erc20Abi } as const;
-    const [vested, symbol, decimals, supply] = await Promise.all([
+    const [vested, name, symbol, decimals, supply] = await Promise.all([
       read<bigint>("vested", [BigInt(id)]),
+      client().readContract({ ...token, functionName: "name" }).catch(() => "Unnamed"),
       client().readContract({ ...token, functionName: "symbol" }).catch(() => "TOKEN"),
       client().readContract({ ...token, functionName: "decimals" }),
       client().readContract({ ...token, functionName: "totalSupply" }),
     ]);
     return {
-      id, token: s.token, symbol: symbol.slice(0, 20), decimals, beneficiary: s.beneficiary, funder: s.funder, vault,
+      id, token: s.token, name: name.slice(0, 40), symbol: symbol.slice(0, 20), decimals, beneficiary: s.beneficiary, funder: s.funder, vault,
       total: s.total, released: s.released, claimable: vested - s.released, supply,
       start: Number(s.start) * 1000, unlockStart: Number(s.start + s.cliff) * 1000, end: Number(s.start + s.cliff + s.duration) * 1000,
     };
@@ -87,6 +88,16 @@ export const lockedShare = (locks: LockInfo[]) =>
 export const tokenLaunch = async (token: string) =>
   (await cached("launches-all", 30_000, () => readLaunches(0, 500))).launches.find((l) => l.token.toLowerCase() === token.toLowerCase());
 
+const LAUNCHED = parseAbiItem("event TokenLaunched(address indexed creator, address indexed token, string name, string symbol, uint256 supply, string metadataURI)");
+
+/** The link the creator gave at launch. Only https and ipfs links are passed on. */
+async function infoLink(token: Address, block: bigint) {
+  if (!FACTORY_ADDRESS) return;
+  const [log] = await client().getLogs({ address: FACTORY_ADDRESS, event: LAUNCHED, args: { token }, fromBlock: block, toBlock: block });
+  const uri = log?.args.metadataURI;
+  return uri && /^(https|ipfs):\/\/\S+$/.test(uri) ? uri : undefined;
+}
+
 export function tokenData(address: string) {
   if (!isAddress(address, { strict: false })) return Promise.resolve(null);
   const token = getAddress(address);
@@ -95,7 +106,8 @@ export function tokenData(address: string) {
     if (!report || report.token.decimals === null || !report.token.totalSupply) return null;
     const [launch, locks] = await Promise.all([tokenLaunch(token).catch(() => undefined), locksFor(token).catch(() => null)]);
     const logo = launch ? await logoOf(token, launch.creator as Address) : undefined;
-    return { address: token, report, launch, locks, logo };
+    const info = launch ? await infoLink(token, BigInt(launch.blockNumber)).catch(() => undefined) : undefined;
+    return { address: token, report, launch, locks, logo, info };
   });
 }
 

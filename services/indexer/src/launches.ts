@@ -21,6 +21,8 @@ const index = createIndexer<Row>(
   {
     startBlock: FACTORY_DEPLOY_BLOCK,
     // Keeps one request short when the index is far behind. Later requests continue from here.
+    // The public RPC allows 100,000 blocks per read, and blocks come several times a second.
+    chunk: 90_000n,
     maxChunks: 40,
     persist: FACTORY_ADDRESS ? getStore()?.launchIndex<Row>(FACTORY_ADDRESS) : undefined,
   },

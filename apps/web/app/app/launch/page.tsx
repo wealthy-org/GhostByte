@@ -124,7 +124,7 @@ export default function Launch() {
                   <AfterLaunch token={done.token} image={image} />
                   <div className="mt-5 flex flex-wrap justify-center gap-3">
                     <Button href={`/app/scanner?address=${done.token}`}><ScanSearch className="size-4" />Scan it</Button>
-                    <ShareButton path={`/token/${done.token}`} card={`token/${done.token}`} text={`I just launched $${draft.symbol} on Robinhood Chain testnet with GHOSTBYTE.`} />
+                    <ShareButton path={`/token/${done.token}`} card={`token/${done.token}`} text={`I just launched $${draft.symbol} on Robinhood Chain testnet with @GhostByte 👻`} />
                     <Button variant="ghost" href={`/token/${done.token}`}>Token page</Button>
                     <a className="inline-flex items-center gap-2 text-sm underline" href={`${EXPLORER}/tx/${done.hash}`} target="_blank" rel="noreferrer">View transaction<ExternalLink className="size-4" /></a>
                     <Button variant="ghost" onClick={reset}>Launch another</Button>

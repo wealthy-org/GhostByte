@@ -1,9 +1,10 @@
 import { ImageResponse } from "next/og";
+import sharp from "sharp";
 import { riskLabel } from "@ghostbyte/scanner/rules";
 import { short } from "@ghostbyte/shared/chain";
 import { SITE_URL } from "@/components/site";
 import { amount, day, percent, supplyText } from "./format";
-import { lockData, reportData, tokenData } from "./public-data";
+import { lockData, reportData, tokenData, tokenLogo } from "./public-data";
 
 export const CARD_SIZE = { width: 1200, height: 630 };
 
@@ -24,15 +25,17 @@ async function cardData(kind: string, id: string): Promise<Card | null> {
   if (kind === "lock" || kind === "release") {
     const l = await lockData(id);
     if (!l) return null;
-    const out = percent(l.released, l.total);
+    const released = percent(l.released, l.total);
+    const unlocked = percent(l.released + l.claimable, l.total);
+    const whole = (l.supply / 10n ** BigInt(l.decimals)).toLocaleString("en-US");
     return {
-      kicker: kind === "lock" ? "Tokens locked. Verifiable on-chain" : "Released on schedule. Verifiable on-chain",
-      title: kind === "lock" ? `${amount(l.total, l.decimals)} ${l.symbol} locked` : `${amount(l.released, l.decimals)} ${l.symbol} released`,
-      symbol: l.symbol,
+      kicker: `${l.name} (${l.symbol}). Verifiable on-chain`,
+      title: kind === "lock" ? `\u{1F512} ${amount(l.total, l.decimals)} ${l.symbol} locked` : `Released ${amount(l.released, l.decimals)} ${l.symbol}`,
+      symbol: l.symbol, logo: await tokenLogo(l.token),
       lines: [
-        kind === "lock" ? `${percent(l.total, l.supply)}% of total supply` : `${out}% of this lock released so far`,
+        kind === "lock" ? `${percent(l.total, l.supply)}% of total supply (${whole})` : `From a GHOSTBYTE vesting lock: ${unlocked}% unlocked, ${released}% released`,
         l.unlockStart > l.start ? `Cliff until ${day(l.unlockStart)}, fully unlocked ${day(l.end)}` : `Unlocks gradually until ${day(l.end)}`,
-        `Recipient ${short(l.beneficiary)} · Vault ${short(l.vault)}`,
+        `Token ${short(l.token)} · Recipient ${short(l.beneficiary)}`,
       ],
       footer: "Testnet · unaudited contract",
     };
@@ -55,8 +58,11 @@ async function cardData(kind: string, id: string): Promise<Card | null> {
 export async function cardImage(kind: string, id: string) {
   const card = await cardData(kind, id);
   if (!card) return new Response("Not found", { status: 404 });
-  // The image renderer reads PNG logos only.
-  const logo = card.logo?.startsWith("data:image/png") ? card.logo : null;
+  // Stored logos are usually WebP, and the image renderer cannot read that.
+  const logo = card.logo
+    ? await sharp(Buffer.from(card.logo.split(",")[1]!, "base64"), { limitInputPixels: 1_000_000 }).resize(128, 128).png().toBuffer()
+      .then((png) => `data:image/png;base64,${png.toString("base64")}`).catch(() => null)
+    : null;
   return new ImageResponse(
     (
       <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", padding: 64, background: "#000b0f", color: "#fff" }}>
