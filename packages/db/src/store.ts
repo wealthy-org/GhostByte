@@ -87,6 +87,10 @@ export function createStore(db: Database) {
       const [row] = await db.query<{ chat_id: string | null }>("select chat_id from link_codes where code = $1 and wallet = $2 and expires > $3", [code, wallet.toLowerCase(), Date.now()]);
       return row?.chat_id ?? null;
     },
+    async watchesForChat(chatId: string): Promise<{ name: string; token: string }[]> {
+      await migrate();
+      return db.query("select w.name, w.token from watches w join telegram_links l on l.wallet = w.wallet where l.chat_id = $1 order by w.name, w.token limit 50", [chatId]);
+    },
     async telegramOffset(): Promise<number> {
       await migrate();
       const [row] = await db.query<{ next_update: string }>("select next_update::text from telegram_offset where id = 1");

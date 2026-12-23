@@ -20,6 +20,9 @@ export const useWallet = () => useContext(Context)!;
 export const errorText = (e: unknown) => {
   const err = e as { code?: number; shortMessage?: string; message?: string };
   if (err?.code === 4001 || /rejected|denied/i.test(err?.shortMessage ?? err?.message ?? "")) return "Request rejected in your wallet.";
+  const text = `${err?.shortMessage ?? ""} ${err?.message ?? ""}`;
+  if (/less than block base fee|fee cap|underpriced/i.test(text)) return "The network fee changed while sending. Please try again.";
+  if (/insufficient funds/i.test(text)) return "Not enough testnet ETH for gas. Use the faucet, then try again.";
   return err?.shortMessage ?? err?.message ?? "Something went wrong.";
 };
 

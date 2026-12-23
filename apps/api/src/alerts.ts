@@ -1,9 +1,10 @@
-import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { Hono, type Context } from "hono";
 import { isAddress, type PublicClient } from "viem";
 import { snapshotOf } from "@ghostbyte/alerts/detect";
 import { publicReason, runAlerts, safeName } from "@ghostbyte/alerts/runner";
 import { syncTelegram } from "@ghostbyte/alerts/sync";
+import { handleUpdate, type Update } from "@ghostbyte/alerts/webhook";
 import { createTelegram, type Telegram } from "@ghostbyte/alerts/telegram";
 import { largeTransfers } from "@ghostbyte/alerts/transfers";
 import { getStore, type Store } from "@ghostbyte/db";
@@ -28,11 +29,40 @@ const address = async (c: Context) => {
   return isAddress(value, { strict: false }) ? value : null;
 };
 
+/** Telegram sends this back with every delivery, which proves the request came from our webhook. */
+const webhookSecret = () => createHmac("sha256", process.env.TELEGRAM_BOT_TOKEN!).update("webhook").digest("hex");
+
+let webhookReady = false;
+/** Points the bot at this site, so it answers /start at once. Skipped locally and on preview deployments. */
+async function ensureWebhook(bot: Telegram) {
+  const site = siteUrl();
+  if (webhookReady || !site?.startsWith("https://") || (process.env.VERCEL_ENV && process.env.VERCEL_ENV !== "production")) return;
+  try {
+    const url = `${site}/api/alerts/webhook`;
+    if ((await bot.webhookUrl()) !== url) await bot.setWebhook(url, webhookSecret());
+    webhookReady = true;
+  } catch (error) { console.error("Telegram webhook was not set:", (error as Error).message); }
+}
+
 export const alerts = new Hono<Env>();
 
 alerts.get("/config", (c) => c.json({ available: missing().length === 0, missing: missing() }));
 
-alerts.use(rateLimit(30), async (c, next) => {
+alerts.post("/webhook", async (c) => {
+  const store = getStore();
+  if (!store || missing().length) return c.json({ error: "Not set up." }, 503);
+  if (!timingSafeEqual(digest(c.req.header("x-telegram-bot-api-secret-token") ?? ""), digest(webhookSecret()))) return c.json({ error: "Not allowed." }, 401);
+  const update = (await c.req.json().catch(() => ({}))) as Update;
+  try { await handleUpdate(store, (telegram ??= createTelegram(process.env.TELEGRAM_BOT_TOKEN!)), update); }
+  catch (error) {
+    // Telegram delivers it again later.
+    console.error("Telegram update failed:", (error as Error).message);
+    return c.json({ error: "Try again." }, 500);
+  }
+  return c.json({ ok: true });
+});
+
+alerts.use(rateLimit(60), async (c, next) => {
   const store = getStore();
   if (!store || missing().length) return c.json({ error: "Telegram alerts are not set up on this server." }, 503);
   c.set("store", store);
@@ -48,6 +78,7 @@ alerts.onError((error, c) => {
 alerts.post("/run", async (c) => {
   const given = c.req.header("authorization") ?? "";
   if (!timingSafeEqual(digest(given), digest(`Bearer ${process.env.CRON_SECRET}`))) return c.json({ error: "Not allowed." }, 401);
+  await ensureWebhook(c.var.telegram);
   try {
     return c.json(await runAlerts({ store: c.var.store, telegram: c.var.telegram, scan: scanToken, siteUrl: siteUrl(),
       transfers: (token, from, to, supply) => largeTransfers(publicClient() as PublicClient, token, from, to, supply),
@@ -71,6 +102,7 @@ const overview = async (c: Context<Env>) =>
 alerts.get("/me", overview);
 
 alerts.post("/link", async (c) => {
+  await ensureWebhook(c.var.telegram);
   const code = randomBytes(16).toString("base64url");
   const bot = await c.var.telegram.botName();
   await c.var.store.createLinkCode(code, c.var.wallet, Date.now() + 10 * 60_000);
@@ -80,7 +112,8 @@ alerts.post("/link", async (c) => {
 alerts.post("/link/confirm", async (c) => {
   const code = String(((await c.req.json().catch(() => null)) as { code?: unknown } | null)?.code ?? "");
   if (!(await c.var.store.hasLinkCode(code, c.var.wallet))) return c.json({ error: "This link expired. Start again." }, 400);
-  await syncTelegram(c.var.store, c.var.telegram);
+  // With a webhook the message has already arrived, and polling is refused by Telegram.
+  await syncTelegram(c.var.store, c.var.telegram).catch(() => {});
   const chatId = await c.var.store.linkCodeChat(code, c.var.wallet);
   if (!chatId) return c.json({ error: "No message yet. Press Start in Telegram, then check again." }, 409);
   await c.var.store.link(c.var.wallet, chatId);

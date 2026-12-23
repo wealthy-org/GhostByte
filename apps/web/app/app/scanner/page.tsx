@@ -1,9 +1,11 @@
 "use client";
 import { motion } from "motion/react";
 import { BellPlus, Download, ExternalLink, ScanSearch, Sparkles } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { byStatus, FindingRow, Gauge, ScanForm, useScan } from "@/components/scan-view";
 import { NO_WATCHED, track, useStored, type Watched } from "@/components/storage";
+import { ShareButton } from "@/components/share";
+import { useWallet } from "@/components/wallet";
 import { useToast } from "@/components/toast";
 import { Button, Empty, PageHeader, Panel, api } from "@ghostbyte/ui/ui";
 import { EXPLORER, short } from "@ghostbyte/shared/chain";
@@ -25,6 +27,10 @@ function Report({ report: r }: { report: ScanReport }) {
   const [busy, setBusy] = useState(false);
   const [watched, setWatched] = useStored<Watched[]>("watched", NO_WATCHED);
   const toast = useToast();
+  const { address } = useWallet();
+  const top = useRef<HTMLDivElement>(null);
+  // On a phone the form fills the screen, so bring the result into view.
+  useEffect(() => { if (window.innerWidth < 768) top.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }, []);
   const watching = watched.some((w) => w.address.toLowerCase() === r.address.toLowerCase());
 
   const explain = async () => {
@@ -45,14 +51,15 @@ function Report({ report: r }: { report: ScanReport }) {
   const supply = r.token.totalSupply && r.token.decimals !== null ? (BigInt(r.token.totalSupply) / 10n ** BigInt(r.token.decimals)).toLocaleString("en-US") : "Unavailable";
 
   return (
-    <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="space-y-4">
+    <motion.div ref={top} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="scroll-mt-20 space-y-4">
       <div className="grid gap-4 md:grid-cols-[16rem_1fr]">
         <Panel><Gauge score={r.score} unavailable={r.findings.filter((x) => x.status === "unavailable").length} /></Panel>
         <Panel className="min-w-0">
           <h2 className="text-xl font-bold break-words">{r.token.name ?? "Unnamed contract"} <span className="text-neon">{r.token.symbol}</span></h2>
           <a href={`${EXPLORER}/address/${r.address}`} target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center gap-1 font-mono text-xs break-all text-mute underline">{r.address}<ExternalLink className="size-3 shrink-0" /></a>
-          <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">{[["Total supply", supply], ["Block", r.blockNumber], ["Block time (UTC)", r.blockTime.replace("T", " ").slice(0, 19)], ["Source verified", r.sourceVerified === null ? "Unavailable" : r.sourceVerified ? "Yes" : "No"], ["Owner", r.owner ? short(r.owner) : "Not exposed"], ["Liquidity", !r.liquidity.available ? "Unavailable" : r.liquidity.pools.length ? `${r.liquidity.weth.toLocaleString("en-US", { maximumFractionDigits: 3 })} WETH` : "No Synthra pool"]].map(([k, v]) => <div key={k} className="min-w-0"><dt className="text-xs text-mute">{k}</dt><dd className="font-mono break-all">{v}</dd></div>)}</dl>
-          <div className="mt-4 flex flex-wrap gap-2"><Button loading={busy} onClick={explain}><Sparkles className="size-4" />Explain</Button><Button variant="ghost" disabled={watching} onClick={watch}><BellPlus className="size-4" />{watching ? "Watching" : "Watch"}</Button><Button variant="ghost" onClick={download}><Download className="size-4" />JSON</Button></div>
+          <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">{[["Total supply", supply], ["Block", r.blockNumber], ["Block time (UTC)", r.blockTime.replace("T", " ").slice(0, 19)], ["Source verified", r.sourceVerified === null ? "Unavailable" : r.sourceVerified ? "Yes" : "No"], ["Owner", r.owner ? short(r.owner) : r.fixedSupply ? "No owner (GHOSTBYTE fixed-supply token)" : "Not exposed"], ["Liquidity", !r.liquidity.available ? "Unavailable" : r.liquidity.pools.length ? `${r.liquidity.weth.toLocaleString("en-US", { maximumFractionDigits: 3 })} WETH` : "No Synthra pool"]].map(([k, v]) => <div key={k} className="min-w-0"><dt className="text-xs text-mute">{k}</dt><dd className="font-mono break-all">{v}</dd></div>)}</dl>
+          <div className="mt-4 flex flex-wrap gap-2"><Button loading={busy} onClick={explain}><Sparkles className="size-4" />Explain</Button><Button variant="ghost" disabled={watching} onClick={watch}><BellPlus className="size-4" />{watching ? "Watching" : "Watch"}</Button><Button variant="ghost" onClick={download}><Download className="size-4" />JSON</Button>
+            <ShareButton path={`/report/${r.id}`} card={`report/${r.id}`} text={`GHOSTBYTE rule check of ${r.token.symbol ?? "a contract"} on Robinhood Chain testnet. Not an audit. Do your own research.`} /></div>
         </Panel>
       </div>
       {!!r.warnings?.length && (
@@ -87,7 +94,7 @@ function Report({ report: r }: { report: ScanReport }) {
       <Panel>
         <h3 className="font-bold">Holder distribution</h3>
         <p className="mb-3 text-xs text-mute">{r.holders.source}</p>
-        {r.holders.available ? r.holders.top.map((h) => <div key={h.address} className="mb-2"><div className="flex justify-between font-mono text-xs"><span>{short(h.address, 6)}{h.isContract ? " (contract)" : ""}</span><span>{h.share}%</span></div><div className="h-1.5 bg-line"><motion.div className="h-full bg-neon" initial={{ width: 0 }} whileInView={{ width: `${Math.min(100, h.share)}%` }} viewport={{ once: true }} transition={{ duration: 0.9 }} /></div></div>) : <p className="text-sm">Unavailable for this token.</p>}
+        {r.holders.available ? r.holders.top.map((h) => <div key={h.address} className="mb-2"><div className="flex justify-between font-mono text-xs"><span>{short(h.address, 6)}{h.isContract ? " (contract)" : ""}{address?.toLowerCase() === h.address.toLowerCase() ? <b className="text-neon"> This is your wallet</b> : ""}</span><span>{h.share}%</span></div><div className="h-1.5 bg-line"><motion.div className="h-full bg-neon" initial={{ width: 0 }} whileInView={{ width: `${Math.min(100, h.share)}%` }} viewport={{ once: true }} transition={{ duration: 0.9 }} /></div></div>) : <p className="text-sm">Unavailable for this token.</p>}
       </Panel>
       <Panel className="text-xs text-mute"><h3 className="mb-2 text-sm font-bold text-white">Sources and limitations</h3>{[...r.sources, ...r.limitations].map((s) => <p key={s}>{s}</p>)}<p className="mt-2 break-all">Code hash: {r.codeHash}</p><p>Scanned: {r.scannedAt}</p></Panel>
     </motion.div>

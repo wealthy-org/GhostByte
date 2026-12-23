@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { erc20Abi, getAddress, isAddress, type Abi, type Address, type PublicClient } from "viem";
-import { publicClient } from "@ghostbyte/shared/chain";
+import { feeCeiling, publicClient } from "@ghostbyte/shared/chain";
 import { useToast } from "./toast";
 import { errorText, useWallet } from "./wallet";
 
@@ -9,10 +9,19 @@ export const reader = () => publicClient() as PublicClient;
 
 export async function tokenInfo(address: string) {
   if (!isAddress(address, { strict: false })) throw new Error("Enter a valid token address.");
+  // Mixed case carries a checksum, so a mismatch means a character was changed.
+  const body = address.slice(2);
+  if (body !== body.toLowerCase() && body !== body.toUpperCase() && !isAddress(address)) throw new Error("This address looks mistyped. Copy it again.");
   const token = getAddress(address);
   const read = <T,>(functionName: "symbol" | "decimals") => reader().readContract({ address: token, abi: erc20Abi, functionName }) as Promise<T>;
-  const [symbol, decimals] = await Promise.all([read<string>("symbol").catch(() => "TOKEN"), read<number>("decimals")]).catch(() => { throw new Error("This address is not an ERC-20 token."); });
-  return { address: token, symbol: symbol.slice(0, 20), decimals };
+  try {
+    const [symbol, decimals] = await Promise.all([read<string>("symbol").catch(() => "TOKEN"), read<number>("decimals")]);
+    return { address: token, symbol: symbol.slice(0, 20), decimals };
+  } catch {
+    const code = await reader().getCode({ address: token }).catch(() => { throw new Error("Could not reach the network. Try again."); });
+    if (!code || code === "0x") throw new Error("No contract at this address on Robinhood Chain Testnet.");
+    throw new Error("This contract is not an ERC-20 token.");
+  }
 }
 
 type Call = { address: Address; abi: Abi; functionName: string; args?: readonly unknown[]; value?: bigint };
@@ -26,7 +35,7 @@ export function useTx() {
   async function send(call: Call) {
     const clients = wallet.clients()!;
     const { request } = await clients.reader.simulateContract({ ...call, account: wallet.address! });
-    const receipt = await clients.reader.waitForTransactionReceipt({ hash: await clients.wallet.writeContract(request), timeout: 120_000 });
+    const receipt = await clients.reader.waitForTransactionReceipt({ hash: await clients.wallet.writeContract({ ...request, ...(await feeCeiling(clients.reader)) } as typeof request), timeout: 120_000 });
     if (receipt.status !== "success") throw new Error("The transaction reverted on-chain.");
     return receipt;
   }

@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { formatGwei } from "viem";
 import { LaunchList } from "@/components/launch-list";
 import { MODULES } from "@/components/modules";
+import { useWallet } from "@/components/wallet";
 import { NO_ACTIVITY, NO_LAUNCHES, missions, useStored, type Activity, type LaunchRecord } from "@/components/storage";
 import { Counter, PageHeader, Panel, Reveal } from "@ghostbyte/ui/ui";
 import { publicClient } from "@ghostbyte/shared/chain";
@@ -14,6 +15,7 @@ export default function Dashboard() {
   const [net, setNet] = useState<{ block: number; gas: string } | null>(null);
   const [offline, setOffline] = useState(false);
   const [activity] = useStored<Activity>("activity", NO_ACTIVITY);
+  const { address } = useWallet();
   const [launches] = useStored<LaunchRecord[]>("launches", NO_LAUNCHES);
 
   useEffect(() => {
@@ -31,7 +33,7 @@ export default function Dashboard() {
   const stats = [
     { icon: Box, label: offline ? "Latest block (RPC unreachable)" : "Latest block (live)", value: net ? <span key={net.block} className="animate-[pulse_.8s_ease_1]">{net.block.toLocaleString("en-US")}</span> : skeleton },
     { icon: Fuel, label: "Gas price (gwei)", value: net?.gas ?? skeleton },
-    { icon: Rocket, label: "Your launches", value: <Counter to={launches.length} /> },
+    { icon: Rocket, label: "Your launches", value: address || launches.length ? <Counter to={launches.length} /> : <span className="text-mute" aria-label="Connect a wallet">-</span> },
     { icon: Trophy, label: "Mission XP", value: <Counter to={xp} /> },
   ];
 

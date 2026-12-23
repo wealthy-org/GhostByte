@@ -1,3 +1,4 @@
+import { createHmac } from "node:crypto";
 import { PGlite } from "@electric-sql/pglite";
 import { privateKeyToAccount } from "viem/accounts";
 import { beforeAll, describe, expect, it, vi } from "vitest";
@@ -14,6 +15,7 @@ vi.mock("@ghostbyte/alerts/transfers", () => ({ largeTransfers: async () => (sta
 
 const account = privateKeyToAccount(`0x${"1".repeat(64)}`);
 const token = `0x${"a".repeat(40)}`;
+let app: (typeof import("../src/app"))["app"];
 let request: (path: string, body?: object, bearer?: string) => Promise<{ status: number; data: any }>;
 
 beforeAll(async () => {
@@ -34,7 +36,7 @@ beforeAll(async () => {
     state.sent.push(body.text);
     return reply({});
   });
-  const { app } = await import("../src/app");
+  ({ app } = await import("../src/app"));
   request = async (path, body, bearer) => {
     const res = await app.request(`/api${path}`, {
       method: body ? "POST" : "GET",
@@ -46,6 +48,17 @@ beforeAll(async () => {
 });
 
 describe("Telegram alerts", () => {
+  it("answers webhook messages only with the right secret", async () => {
+    const send = (secret: string, text: string) => app.request("/api/alerts/webhook", { method: "POST", headers: { "content-type": "application/json", "x-telegram-bot-api-secret-token": secret }, body: JSON.stringify({ message: { text, date: 1, chat: { id: 9, type: "private" } } }) });
+    expect((await send("wrong", "/help")).status).toBe(401);
+    state.sent.length = 0;
+    const secret = createHmac("sha256", "secret-token").update("webhook").digest("hex");
+    expect((await send(secret, "/status")).status).toBe(200);
+    expect((await send(secret, "/help")).status).toBe(200);
+    expect(state.sent[0]).toContain("Nothing is being watched");
+    expect(state.sent[1]).toContain("/stop");
+  });
+
   it("signs in, links a chat, sends one alert per change and honours /stop", async () => {
     expect((await request("/alerts/me")).status).toBe(401);
     const { data: challenge } = await request("/auth/challenge", { address: account.address });

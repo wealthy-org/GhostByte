@@ -3,7 +3,6 @@ import { animate, motion, useInView } from "motion/react";
 import { LoaderCircle } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { Decode } from "./decode";
 
 export function Panel({ children, className = "", ...rest }: React.HTMLAttributes<HTMLDivElement>) {
   return (
@@ -16,7 +15,7 @@ export function Panel({ children, className = "", ...rest }: React.HTMLAttribute
 }
 
 export const Reveal = ({ children, delay = 0, className = "" }: { children: React.ReactNode; delay?: number; className?: string }) => (
-  <motion.div className={className} initial={{ opacity: 0, y: 28 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "-40px" }} transition={{ duration: 0.55, delay, ease: [0.22, 1, 0.36, 1] }}>{children}</motion.div>
+  <motion.div className={className} initial={{ opacity: 0, y: 28 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "-40px" }} transition={{ duration: 0.3, delay, ease: [0.22, 1, 0.36, 1] }}>{children}</motion.div>
 );
 
 type ButtonProps = { children: React.ReactNode; variant?: "solid" | "ghost"; loading?: boolean; href?: string } & React.ButtonHTMLAttributes<HTMLButtonElement>;
@@ -31,7 +30,7 @@ export const PageHeader = ({ icon: Icon, title, text }: { icon: React.ElementTyp
   <header className="mb-8">
     <div className="flex items-start gap-4">
       <motion.span initial={{ rotate: -120, scale: 0 }} animate={{ rotate: 0, scale: 1 }} transition={{ type: "spring", stiffness: 180, damping: 16 }} className="page-hex grid size-14 shrink-0 place-items-center"><span className="hex absolute inset-0 bg-neon" /><Icon className="relative size-6 text-ink" /></motion.span>
-      <div className="min-w-0"><h1 className="text-2xl font-bold sm:text-4xl"><Decode key={title} text={title} /></h1><p className="mt-1 max-w-2xl text-sm text-mute">{text}</p></div>
+      <div className="min-w-0"><h1 className="text-2xl font-bold sm:text-4xl">{title}</h1><p className="mt-1 max-w-2xl text-sm text-mute">{text}</p></div>
     </div>
     <div className="rule-line mt-5" />
   </header>
@@ -43,7 +42,7 @@ export function Counter({ to, suffix = "" }: { to: number; suffix?: string }) {
   const [n, setN] = useState(0);
   useEffect(() => {
     if (!seen) return;
-    const controls = animate(0, to, { duration: 1.3, onUpdate: (v) => setN(Math.round(v)) });
+    const controls = animate(0, to, { duration: 1, onUpdate: (v) => setN(Math.round(v)) });
     return () => controls.stop();
   }, [seen, to]);
   return <span ref={ref}>{n.toLocaleString("en-US")}{suffix}</span>;

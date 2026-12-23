@@ -4,6 +4,7 @@ import { Check, ExternalLink, Send, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { NO_WATCHED, useStored, type Watched } from "@/components/storage";
+import { TokenPicker } from "@/components/token-picker";
 import { useToast } from "@/components/toast";
 import { errorText, useWallet } from "@/components/wallet";
 import { Button, Panel, api } from "@ghostbyte/ui/ui";
@@ -50,6 +51,18 @@ export function TelegramAlerts() {
     if (saved) call<Overview>("me", saved).then(setData).catch(() => setSession(""));
   }, [address]);
 
+  // Confirms on its own once the bot has received Start.
+  const code = link?.code;
+  useEffect(() => {
+    if (!code || !session) return;
+    let tries = 0;
+    const timer = setInterval(() => {
+      if (++tries > 30) return clearInterval(timer);
+      call<Overview>("link/confirm", session, { code }).then((d) => { if (d.linked) { setData(d); setLink(null); toast("Telegram is connected.", "success"); } }).catch(() => {});
+    }, 4000);
+    return () => clearInterval(timer);
+  }, [code, session, toast]);
+
   const signIn = () => run(async () => {
     const wallet = clients()?.wallet;
     if (!wallet || !address) return;
@@ -71,7 +84,7 @@ export function TelegramAlerts() {
       {available === false ? (
         <p className="text-sm text-amber-300">Telegram alerts are not set up on this server yet.</p>
       ) : available === null ? (
-        <p className="text-sm text-mute">Loading...</p>
+        <p className="text-sm text-mute">Checking if Telegram alerts are available...</p>
       ) : !address ? (
         <Button onClick={open}>Connect wallet</Button>
       ) : !data ? (
@@ -88,7 +101,7 @@ export function TelegramAlerts() {
               <div className="space-y-3 text-sm">
                 <p>1. Open the bot and press <b>Start</b>.</p>
                 <a href={link.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 text-neon underline"><ExternalLink className="size-4" />Open Telegram</a>
-                <p>2. Come back and confirm.</p>
+                <p>2. Come back here. It connects by itself, or press the button.</p>
                 <Button loading={busy} onClick={() => run(async () => { setData(await call<Overview>("link/confirm", session, { code: link.code })); setLink(null); })}>I pressed Start</Button>
               </div>
             ) : (
@@ -105,7 +118,9 @@ export function TelegramAlerts() {
                 {suggestions.slice(0, 5).map((w) => <button key={w.address} disabled={busy} onClick={() => add(w.address)} className="border border-line px-2 py-1 transition hover:border-neon">+ {w.name}</button>)}
               </div>
             )}
-            <p className="mt-3 text-xs text-mute">{data.watches.length} of {data.limit} tokens</p>
+            <div className="mt-2 empty:hidden"><TokenPicker onPick={setInput} /></div>
+            <h3 className="mt-4 text-sm font-bold">Watching on Telegram</h3>
+            <p className="text-xs text-mute">{data.watches.length} of {data.limit} tokens</p>
             <AnimatePresence>
               {data.watches.map((w) => (
                 <motion.div key={w.token} layout exit={{ opacity: 0, x: 40 }} className="flex items-center gap-3 border-t border-line py-2.5 text-sm">

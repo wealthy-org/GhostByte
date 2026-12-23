@@ -31,3 +31,13 @@ const modules = deployment as { vestingVault?: string; logoRegistry?: string; co
 export const VAULT_ADDRESS = optional(process.env.NEXT_PUBLIC_VAULT_ADDRESS || modules.vestingVault);
 export const LOGOS_ADDRESS = optional(process.env.NEXT_PUBLIC_LOGOS_ADDRESS || modules.logoRegistry);
 export const COMMUNITY_ADDRESS = optional(process.env.NEXT_PUBLIC_COMMUNITY_ADDRESS || modules.communityFactory);
+
+/**
+ * A fee ceiling with room for the base fee to rise between estimating and sending. Gas is very
+ * cheap here and only the real base fee is charged, so the margin costs nothing when unused.
+ */
+export async function feeCeiling(reader: { getBlock(): Promise<{ baseFeePerGas: bigint | null }>; getGasPrice(): Promise<bigint> }) {
+  const base = (await reader.getBlock()).baseFeePerGas ?? (await reader.getGasPrice());
+  const maxPriorityFeePerGas = base / 10n;
+  return { maxFeePerGas: base * 2n + maxPriorityFeePerGas, maxPriorityFeePerGas };
+}

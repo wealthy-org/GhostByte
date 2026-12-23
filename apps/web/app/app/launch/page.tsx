@@ -3,13 +3,14 @@ import { AnimatePresence, motion } from "motion/react";
 import { Coins, ArrowLeft, ArrowRight, Check, CircleCheck, ExternalLink, ImagePlus, Rocket, ScanSearch, WandSparkles } from "lucide-react";
 import { useState } from "react";
 import { AfterLaunch } from "@/components/after-launch";
+import { ShareButton } from "@/components/share";
 import { getAddress, parseEventLogs, type Address, type Hex } from "viem";
 import { NO_LAUNCHES, track, useStored, type LaunchRecord } from "@/components/storage";
 import { useToast } from "@/components/toast";
 import { Button, Field, PageHeader, Panel, api } from "@ghostbyte/ui/ui";
 import { errorText, useWallet } from "@/components/wallet";
 import { fixedSupplyToken, tokenFactory } from "@ghostbyte/shared/artifacts";
-import { EXPLORER, FACTORY_ADDRESS, LOGOS_ADDRESS, short } from "@ghostbyte/shared/chain";
+import { EXPLORER, FACTORY_ADDRESS, LOGOS_ADDRESS, feeCeiling, short } from "@ghostbyte/shared/chain";
 import { runRules } from "@ghostbyte/scanner/rules";
 import { emptyDraft, validateDraft, type TokenDraft } from "@ghostbyte/shared/schema";
 
@@ -84,9 +85,9 @@ export default function Launch() {
       let hash: Hex;
       if (FACTORY_ADDRESS) {
         const { request } = await reader.simulateContract({ account, address: FACTORY_ADDRESS, abi: tokenFactory.abi, functionName: "launch", args: [draft.name, draft.symbol, supply, draft.metadataURI] });
-        hash = await signer.writeContract(request);
+        hash = await signer.writeContract({ ...request, ...(await feeCeiling(reader)) } as typeof request);
       } else {
-        hash = await signer.deployContract({ account, chain: signer.chain, abi: fixedSupplyToken.abi, bytecode: fixedSupplyToken.bytecode, args: [draft.name, draft.symbol, supply, account] });
+        hash = await signer.deployContract({ account, chain: signer.chain, abi: fixedSupplyToken.abi, bytecode: fixedSupplyToken.bytecode, args: [draft.name, draft.symbol, supply, account], ...(await feeCeiling(reader)) });
       }
       setPending(hash); setBusy("confirm");
       await finish(hash);
@@ -118,11 +119,13 @@ export default function Launch() {
               {done ? (
                 <div className="py-6 text-center">
                   <motion.div initial={{ scale: 0, rotate: -180 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring" }}><CircleCheck className="mx-auto size-16 text-neon" /></motion.div>
-                  <h2 className="mt-3 text-2xl font-bold">{draft.symbol} is live on testnet</h2>
+                  <h2 className="mt-3 text-2xl font-bold break-words">{draft.name} ({draft.symbol}) is live on testnet</h2>
                   <p className="mt-2 font-mono text-xs break-all text-mute">{done.token}</p>
                   <AfterLaunch token={done.token} image={image} />
                   <div className="mt-5 flex flex-wrap justify-center gap-3">
                     <Button href={`/app/scanner?address=${done.token}`}><ScanSearch className="size-4" />Scan it</Button>
+                    <ShareButton path={`/token/${done.token}`} card={`token/${done.token}`} text={`I just launched $${draft.symbol} on Robinhood Chain testnet with GHOSTBYTE.`} />
+                    <Button variant="ghost" href={`/token/${done.token}`}>Token page</Button>
                     <a className="inline-flex items-center gap-2 text-sm underline" href={`${EXPLORER}/tx/${done.hash}`} target="_blank" rel="noreferrer">View transaction<ExternalLink className="size-4" /></a>
                     <Button variant="ghost" onClick={reset}>Launch another</Button>
                   </div>
@@ -142,7 +145,10 @@ export default function Launch() {
                     <Field label="Symbol" error={show("symbol")}><input className="field font-mono" value={draft.symbol} maxLength={11} onChange={(e) => update("symbol", e.target.value.toUpperCase())} placeholder="OWL" /></Field>
                     <Field label="Total supply" error={show("supply")} hint={`${supplyText} tokens`}><input className="field font-mono" inputMode="numeric" value={draft.supply} onChange={(e) => update("supply", e.target.value.replace(/\D/g, ""))} /></Field>
                   </div>
-                  <Field label="Metadata link (optional)" error={show("metadataURI")} hint={FACTORY_ADDRESS ? "Emitted in the factory event." : "Not stored on-chain without a configured factory."}><input className="field" value={draft.metadataURI} onChange={(e) => update("metadataURI", e.target.value.trim())} placeholder="ipfs://..." /></Field>
+                  <details className="border border-line p-3" open={!!draft.metadataURI}>
+                    <summary className="cursor-pointer text-sm text-mute">Advanced options</summary>
+                    <div className="mt-3"><Field label="Project info link (optional)" error={show("metadataURI")} hint="A link to a file with your token's description, website and socials (ipfs:// or https://). Leave it empty if you do not have one. It cannot be changed after deploy."><input className="field" value={draft.metadataURI} onChange={(e) => update("metadataURI", e.target.value.trim())} placeholder="Leave empty" /></Field></div>
+                  </details>
                   <label className="flex cursor-pointer items-center gap-3 border border-dashed border-line p-3 text-sm text-mute transition hover:border-neon"><ImagePlus className="size-5 text-neon" />{LOGOS_ADDRESS ? "Token logo (PNG or JPG). You can store it on-chain after deploying." : "Token logo preview (PNG or JPG, stays in your browser)"}
                     <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; if (!f) return; if (f.size > 1_000_000) return toast("Choose an image under 1 MB.", "error"); const r = new FileReader(); r.onload = () => setImage(String(r.result)); r.readAsDataURL(f); }} />
                   </label>
@@ -193,7 +199,7 @@ export default function Launch() {
       {history.length > 0 && (
         <Panel className="mt-6">
           <h2 className="mb-2 font-bold">Your launch history</h2>
-          {history.map((h) => <div key={h.txHash} className="flex flex-wrap justify-between gap-2 border-t border-line py-2 text-sm"><span>{h.name} <span className="text-neon">{h.symbol}</span></span><a className="flex items-center gap-1 font-mono text-xs underline" href={`${EXPLORER}/token/${h.token}`} target="_blank" rel="noreferrer">{short(h.token, 6)}<ExternalLink className="size-3" /></a></div>)}
+          {history.map((h) => <div key={h.txHash} className="flex flex-wrap justify-between gap-2 border-t border-line py-2 text-sm"><span>{h.name} <span className="text-neon">{h.symbol}</span></span><a className="flex items-center gap-1 font-mono text-xs underline" href={`/token/${h.token}`}>{short(h.token, 6)}</a></div>)}
         </Panel>
       )}
     </>

@@ -50,7 +50,8 @@ export default function Alerts() {
       <div className="mb-4 flex flex-wrap items-center gap-4"><Button loading={busy} disabled={!watched.length} onClick={check}><RefreshCw className="size-4" />Check now</Button><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} className="accent-[#03fadb]" />Auto-check every 2 minutes</label></div>
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel>
-          <h2 className="mb-2 font-bold">Watchlist</h2>
+          <h2 className="mb-2 font-bold">Watching in this browser</h2>
+          <p className="mb-2 text-xs text-mute">Checked only while this page is open. Saved on this device.</p>
           {!watched.length && <Empty icon={Bell} title="No tokens watched">Scan a token, then select Watch.</Empty>}
           <AnimatePresence>{watched.map((w) => <motion.div key={w.address} layout exit={{ opacity: 0, x: 40 }} className="flex items-center gap-3 border-t border-line py-2.5 text-sm"><span className="flex-1"><b>{w.name}</b><span className="ml-2 font-mono text-xs text-mute">{short(w.address)}</span><span className="block text-xs text-mute">Score {w.snapshot.score} at block {w.snapshot.block}</span></span><button aria-label={`Remove ${w.name}`} onClick={() => setWatched((l) => l.filter((x) => x.address !== w.address))} className="text-mute hover:text-rose-400"><Trash2 className="size-4" /></button></motion.div>)}</AnimatePresence>
         </Panel>

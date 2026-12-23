@@ -1,5 +1,6 @@
 import { keccak256, parseAbi, type Address, type Hex, type PublicClient } from "viem";
 import { EXPLORER, publicClient } from "@ghostbyte/shared/chain";
+import { fixedSupplyToken } from "@ghostbyte/shared/artifacts";
 import { warningsFor } from "./warnings";
 import { reviewSource, type SourceNote } from "./source";
 import { readLiquidity, type Liquidity } from "./liquidity";
@@ -20,6 +21,8 @@ const BEACON_SLOT = "0xa3f0ad74e5423aebfd80d3ef4346578335a9a72aeaee59ff6cb3582b3
 export type Holder = { address: string; share: number; isContract: boolean };
 export type ScanReport = {
   id: string; chainId: number; address: Address; blockNumber: string; blockTime: string; scannedAt: string; codeHash: Hex;
+  /** The exact code of a GHOSTBYTE factory token. Missing on reports saved earlier. */
+  fixedSupply?: boolean;
   token: Facts["erc20"]; owner: string | null; paused: boolean | null; score: number; findings: Finding[];
   holders: { available: boolean; source: string; top: Holder[] };
   liquidity: Liquidity;
@@ -84,7 +87,16 @@ export async function scanToken(address: Address, atBlock?: bigint): Promise<Sca
   const block = await client.getBlock(atBlock === undefined ? {} : { blockNumber: atBlock });
   const facts = await collectFacts(client, address, block.number);
   if (!facts) throw new ScanError("No contract code at this address on Robinhood Chain Testnet at the selected block.");
-  const { findings, score } = runRules(facts);
+  const result = runRules(facts);
+  const { score } = result;
+  const codeHash = keccak256(facts.bytecode as Hex);
+  // The exact GHOSTBYTE bytecode is known to have no owner and no pause, so these are not "no data".
+  const fixedSupply = codeHash === keccak256(fixedSupplyToken.deployedBytecode as Hex);
+  const findings = fixedSupply
+    ? result.findings.map((f) => (f.status === "unavailable" && (f.id === "owner" || f.id === "paused")
+      ? { ...f, status: "pass" as const, evidence: "The bytecode matches the GHOSTBYTE fixed-supply token, which has no owner and no pause." }
+      : f))
+    : result.findings;
 
   const [holderData, contractData, [liquidity]] = await Promise.all([
     explorer<{ items: { address: { hash: string; is_contract: boolean }; value: string }[] }>(`/tokens/${address}/holders`),
@@ -109,7 +121,7 @@ export async function scanToken(address: Address, atBlock?: bigint): Promise<Sca
     blockNumber: block.number.toString(),
     blockTime: new Date(Number(block.timestamp) * 1000).toISOString(),
     scannedAt: new Date().toISOString(),
-    codeHash: keccak256(facts.bytecode as Hex),
+    codeHash, fixedSupply,
     token: facts.erc20, owner: facts.owner, paused: facts.paused, score, findings,
     holders: { available: top.length > 0, source: "Blockscout explorer index (current, not pinned to the scan block)", top },
     liquidity: liquidity!,

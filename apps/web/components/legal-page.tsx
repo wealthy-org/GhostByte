@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BackLink } from "./back-link";
 import { Wordmark } from "@ghostbyte/ui/logo";
 
 export type Section = { title: string; body: string[] };
@@ -6,7 +7,7 @@ export type Section = { title: string; body: string[] };
 export function LegalPage({ title, intro, sections }: { title: string; intro: string; sections: Section[] }) {
   return (
     <div className="mx-auto max-w-3xl px-5 py-10">
-      <Link href="/"><Wordmark /></Link>
+      <div className="flex flex-wrap items-center justify-between gap-3"><Link href="/"><Wordmark /></Link><BackLink /></div>
       <h1 className="mt-10 font-display text-3xl font-bold">{title}</h1>
       <p className="mt-3 border border-amber-300/40 px-3 py-2 text-sm text-amber-300">Draft, last updated December 22, 2026. It has not had a legal review.</p>
       <p className="mt-5 text-mute">{intro}</p>

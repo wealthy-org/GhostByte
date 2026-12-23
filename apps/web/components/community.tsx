@@ -2,9 +2,10 @@
 import { Landmark, Layers, Vote } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { erc20Abi, formatEther, formatUnits, isAddress, parseEther, parseUnits, zeroAddress, type Abi, type Address } from "viem";
-import { Button, Field, Panel } from "@ghostbyte/ui/ui";
+import { Button, Field, Panel, api } from "@ghostbyte/ui/ui";
 import { communityFactory, stakingPool, treasury } from "@ghostbyte/shared/artifacts";
 import { COMMUNITY_ADDRESS, EXPLORER, short } from "@ghostbyte/shared/chain";
+import { TokenPicker } from "./token-picker";
 import { reader, tokenInfo, useTx } from "./tx";
 
 const factoryAbi = communityFactory.abi as Abi;
@@ -62,6 +63,9 @@ function Manage({ community: c }: { community: Community }) {
   const [form, setForm] = useState({ stake: "", reward: "", days: "30", deposit: "", to: "", amount: "", asset: "token", description: "" });
   const { busy, send, approve, run, address } = useTx();
   const load = useCallback(() => readDetail(c, address).then(setD).catch(() => setD(null)), [c, address]);
+  const [top, setTop] = useState<{ account: Address | null; stake: string; total: string; complete: boolean } | null>(null);
+  const staked = d?.totalStaked;
+  useEffect(() => { api<NonNullable<typeof top>>(`/api/pools/${c.pool}/top`).then(setTop).catch(() => setTop(null)); }, [c.pool, staked]);
   useEffect(() => { setD(null); load(); }, [load]);
   const field = (key: keyof typeof form) => ({ className: "field font-mono", value: form[key], onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setForm((f) => ({ ...f, [key]: e.target.value })) });
   if (!d) return <Panel><div className="skeleton h-32" /></Panel>;
@@ -75,12 +79,20 @@ function Manage({ community: c }: { community: Community }) {
   const stakeShare = share(d.creatorStake, d.totalStaked);
   const heldShare = share(d.creatorStake + d.creatorBalance, d.supply);
 
+  // Voting power is stake. Quorum is 4% of total supply.
+  const topStake = top && BigInt(top.stake) > d.creatorStake ? BigInt(top.stake) : d.creatorStake;
+  const topShare = share(topStake, d.totalStaked);
+  const alone = topShare > 50 && topStake >= (d.supply * 4n) / 100n;
+  const byCreator = d.creatorStake === topStake;
+
   return (
     <>
-      <Panel className={stakeShare > 50 || heldShare > 50 ? "!border-amber-300/60" : ""}>
+      <Panel className={stakeShare > 50 || heldShare > 50 || alone ? "!border-amber-300/60" : ""}>
         <h3 className="mb-1 font-bold">Who can decide</h3>
-        <p className="text-sm">The creator holds {heldShare}% of total supply and {stakeShare}% of the stake.</p>
-        {(stakeShare > 50 || heldShare > 50) && <p className="mt-1 text-sm text-amber-200">One wallet can win every vote. Deposits cannot be taken back, so treat this treasury as controlled by the creator.</p>}
+        <p className="text-sm font-semibold">{d.totalStaked ? `Top holder controls ${topShare}% of votes` : "Nothing is staked yet."}</p>
+        <p className="text-xs text-mute">The creator holds {heldShare}% of total supply and {stakeShare}% of the stake.{top && !top.complete ? " Only recent stakers were checked." : ""}{!top && d.totalStaked ? " Other stakers could not be checked." : ""}</p>
+        {alone ? <p className="mt-2 text-sm text-amber-200">⚠ One wallet can pass votes alone. It controls {topShare}% of the voting power.</p>
+          : heldShare > 50 ? <p className="mt-2 text-sm text-amber-200">⚠ The creator holds most of the supply and can stake it to win every vote.</p> : null}
       </Panel>
       <Panel>
         <h3 className="mb-1 flex items-center gap-2 font-bold"><Layers className="size-4 text-neon" />Staking</h3>
@@ -101,6 +113,8 @@ function Manage({ community: c }: { community: Community }) {
       <Panel>
         <h3 className="mb-1 flex items-center gap-2 font-bold"><Landmark className="size-4 text-neon" />Treasury</h3>
         <p className="mb-3 text-xs text-mute">Holds {show(d.treasuryToken)} and {formatEther(d.treasuryEth)} ETH at <a className="underline" href={`${EXPLORER}/address/${c.treasury}`} target="_blank" rel="noreferrer">{short(c.treasury)}</a>. Deposits can leave only through a passed vote.</p>
+        {((alone && byCreator) || heldShare > 50) && <p className="mb-3 text-sm text-amber-200">The creator can pass votes alone and move up to 10% of this treasury every 7 days. Only donate what you are willing to lose.</p>}
+        {alone && !byCreator && <p className="mb-3 text-sm text-amber-200">One wallet can pass votes alone and move up to 10% of this treasury every 7 days. Only donate what you are willing to lose.</p>}
         <div className="flex flex-wrap items-end gap-3">
           <Field label={`Deposit ${c.symbol}`}><input inputMode="decimal" {...field("deposit")} /></Field>
           {button("deposit", "Deposit", () => send({ address: c.token, abi: erc20Abi, functionName: "transfer", args: [c.treasury, units(form.deposit)] }))}
@@ -155,6 +169,7 @@ export function Communities() {
         <p className="mb-3 text-xs text-mute">Experimental and unaudited. A community is a staking pool plus a treasury for one token. Anyone can create one for any token, so check the creator before you deposit. The contracts are not audited.</p>
         <div className="flex flex-wrap items-end gap-3">
           <div className="min-w-0 flex-1"><Field label="Token address"><input className="field font-mono" placeholder="0x..." value={token} onChange={(e) => setToken(e.target.value)} /></Field></div>
+          <TokenPicker onPick={setToken} />
           <Button loading={busy === "create"} onClick={() => run("create", async () => { const info = await tokenInfo(token.trim()); await send({ address: COMMUNITY_ADDRESS!, abi: factoryAbi, functionName: "create", args: [info.address] }); setToken(""); await load(); }, "Community created.")}>Create community</Button>
         </div>
         {list === null ? <div className="skeleton mt-3 h-10" /> : list.map((c) => (

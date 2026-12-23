@@ -32,6 +32,11 @@ export function createTelegram(token: string, request: typeof fetch = fetch) {
         full: updates.length === 100,
       };
     },
+    webhookUrl: async () => (await required<{ url?: string }>("getWebhookInfo")).url ?? "",
+    async setWebhook(url: string, secret: string) {
+      await required("setWebhook", { url, secret_token: secret, allowed_updates: ["message"] });
+      await call("setMyDescription", { description: "Alerts for tokens you watch on GHOSTBYTE (Robinhood Chain Testnet). Connect from the Alerts page on the site. Commands: /status, /help, /stop." });
+    },
     /** Returns false when the user has blocked the bot. */
     async send(chatId: string, text: string) {
       const reply = await call("sendMessage", { chat_id: chatId, text, disable_web_page_preview: true });

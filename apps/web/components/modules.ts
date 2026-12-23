@@ -1,10 +1,11 @@
-import { Bell, Blocks, BookOpen, Fingerprint, LayoutDashboard, Radar, Rocket, ScanSearch, ShieldCheck, SlidersHorizontal, Target } from "lucide-react";
+import { Bell, Blocks, BookOpen, Compass, Fingerprint, LayoutDashboard, Radar, Rocket, ScanSearch, ShieldCheck, SlidersHorizontal, Target } from "lucide-react";
 
 export const MODULES = [
   { href: "/app", label: "Dashboard", icon: LayoutDashboard, text: "Network status and your activity." },
   { href: "/app/launch", label: "Launch", icon: Rocket, text: "Draft, review and deploy a fixed-supply token." },
   { href: "/app/scanner", label: "AI Scanner", icon: ScanSearch, text: "Block-pinned risk score with plain-language reasons." },
   { href: "/app/shield", label: "Shield", icon: ShieldCheck, text: "Every rule, its evidence and its limits." },
+  { href: "/app/explore", label: "Explore", icon: Compass, text: "Tokens launched here, with their facts and warnings." },
   { href: "/app/simulator", label: "Simulator", icon: SlidersHorizontal, text: "Plan allocation, vesting and gas before signing." },
   { href: "/app/radar", label: "Radar", icon: Radar, text: "Follow launches and indexed testnet tokens." },
   { href: "/app/alerts", label: "Alerts", icon: Bell, text: "Watch for owner, supply and code changes." },

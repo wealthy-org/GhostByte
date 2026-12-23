@@ -25,7 +25,7 @@ export function llmProvider({ id, url, key, model, extra, fallbacks = [], reques
       headers: { "content-type": "application/json", authorization: `Bearer ${key}` },
       // Reasoning tokens count against this limit, so it is well above the length of the answer.
       body: JSON.stringify({ model: variant.model, max_tokens: 4000, ...variant.extra, messages: [{ role: "system", content: system }, { role: "user", content: user }] }),
-      signal: AbortSignal.timeout(Math.max(1000, Math.min(14_000, deadline - Date.now()))),
+      signal: AbortSignal.timeout(Math.max(1000, Math.min(9_000, deadline - Date.now()))),
     });
     if (!res.ok) {
       const body = (await res.json().catch(() => null)) as unknown;

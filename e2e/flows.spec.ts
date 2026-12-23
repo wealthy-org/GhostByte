@@ -31,7 +31,7 @@ test("launch a token, see it on the dashboard and scan it", async ({ page }) => 
   await expect(page.getByText("Factory 0x5FbD")).toBeVisible();
   await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Deploy token" }).click();
-  await expect(page.getByRole("heading", { name: "E2E is live on testnet" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "End To End (E2E) is live on testnet" })).toBeVisible();
 
   // Client-side navigation keeps the connected wallet.
   await page.getByRole("link", { name: "Dashboard" }).first().click();
@@ -45,6 +45,7 @@ test("launch a token, see it on the dashboard and scan it", async ({ page }) => 
 });
 
 test("lock tokens in vesting, then stake in a new community", async ({ page }) => {
+  test.setTimeout(240_000);
   await addWallet(page);
   await page.goto("/app/launch");
   await page.getByRole("button", { name: "Connect", exact: true }).click();
@@ -63,8 +64,31 @@ test("lock tokens in vesting, then stake in a new community", async ({ page }) =
   await page.getByLabel("Token address").fill(token);
   await page.getByLabel("Recipient wallet").fill("0x000000000000000000000000000000000000bEEF");
   await page.getByLabel("Amount").fill("100");
+  await page.getByRole("button", { name: "Review VEST lock" }).click();
+  await expect(page.getByRole("button", { name: "Approve and lock" })).toBeDisabled();
+  await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Approve and lock" }).click();
-  await expect(page.getByText(/Claimable now 0\./)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "100 VEST locked (10% of supply)" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Release .*VEST$/ })).toBeVisible();
+
+  // Public pages and share cards work without a wallet.
+  const other = await page.context().browser()!.newPage({ baseURL: "http://localhost:3200" });
+  await other.goto("/lock/0");
+  await expect(other.getByRole("heading", { name: "100 VEST locked" })).toBeVisible();
+  const og = await other.locator('meta[property="og:image"]').getAttribute("content");
+  for (const url of [new URL(og!).pathname + new URL(og!).search, "/card/lock/0", "/card/release/0", `/card/token/${token}`]) {
+    const image = await other.request.get(url);
+    expect(image.headers()["content-type"], url).toBe("image/png");
+  }
+  await other.goto(`/token/${token}`);
+  await expect(other.getByRole("heading", { name: /Vest Me/ })).toBeVisible();
+  await other.goto(`/app/scanner?address=${token}`);
+  await other.getByRole("button", { name: "Share" }).click();
+  await other.getByRole("link", { name: "Open page" }).click();
+  await expect(other.getByRole("button", { name: "Share" })).toBeVisible();
+  await expect(other.getByText(/Saved report, exactly as scanned/)).toBeVisible();
+  expect((await other.request.get(`/card${new URL(other.url()).pathname}`)).headers()["content-type"]).toBe("image/png");
+  await other.close();
 
   await page.getByRole("button", { name: "Staking and governance" }).click();
   await page.getByLabel("Token address").fill(token);
@@ -83,6 +107,7 @@ test("public pages load and legal pages are linked", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Privacy Policy" })).toBeVisible();
   await page.goto("/terms");
   await expect(page.getByRole("heading", { name: "Terms of Use" })).toBeVisible();
+  await page.getByRole("button", { name: "Back to app" }).click();
   await page.goto("/app/alerts");
   await expect(page.getByText("Telegram alerts are not set up on this server yet.")).toBeVisible();
   expect(errors).toEqual([]);

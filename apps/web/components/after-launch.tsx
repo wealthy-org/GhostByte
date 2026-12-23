@@ -46,12 +46,16 @@ export function AfterLaunch({ token, image }: { token: Address; image: string })
         {source === "failed" && <> <button className="underline" onClick={verify}>Retry</button></>}
       </p>
       {image && LOGOS_ADDRESS && !saved && (
-        <Button variant="ghost" loading={busy === "logo"} onClick={() => run("logo", async () => {
+        <div className="space-y-2 border border-line p-3">
+          <p className="font-semibold">Save your logo on the blockchain (optional)</p>
+          <p className="text-xs text-mute">One more small transaction. GHOSTBYTE, and anyone who reads its logo registry, can then show your logo. Only the logo saved by your wallet is shown. Other wallets and explorers may not display it.</p>
+          <Button variant="ghost" loading={busy === "logo"} onClick={() => run("logo", async () => {
           await send({ address: LOGOS_ADDRESS!, abi: logoRegistry.abi as Abi, functionName: "setLogo", args: [token, bytesToHex(await shrink(image))] });
           setSaved(true);
-        }, "Logo stored on-chain.")}>Store logo on-chain (second transaction)</Button>
+        }, "Logo saved.")}>Save logo (second transaction)</Button>
+        </div>
       )}
-      {saved && <p className="text-neon">Logo stored on-chain.</p>}
+      {saved && <p className="text-neon">Logo saved. It now shows next to your token in GHOSTBYTE.</p>}
     </div>
   );
 }

@@ -14,17 +14,31 @@ import { alerts } from "./alerts";
 import { auth } from "./auth";
 import { rateLimit } from "./limit";
 import { academy, progress, record } from "./progress";
+import { factoryScore, lockedShare, locksFor, topHolders, topStaker } from "./public";
+import { warningsFor } from "@ghostbyte/scanner/warnings";
 import { verifyContract } from "./verify";
 
+export * from "./public";
+
 const reports = new Map<string, ScanReport>();
-async function findReport(id: string) {
+export async function findReport(id: string) {
   return reports.get(id) ?? (await getStore()?.findReport<ScanReport>(id).catch(() => null)) ?? undefined;
 }
 const explanations = new Map<string, { provider: string; paragraphs: string[] }>();
 
+const DAY = 24 * 60 * 60_000;
+let localDay = { count: 0, reset: 0 };
+/** One daily allowance for all visitors, so a script cannot use up the model quota. */
+async function aiBudgetLeft() {
+  if (!modelProviders().length) return false;
+  if (localDay.reset < Date.now()) localDay = { count: 0, reset: Date.now() + DAY };
+  const count = (await getStore()?.hit("ai:day", DAY).catch(() => null)) ?? ++localDay.count;
+  return count <= (Number(process.env.AI_DAILY_LIMIT) || 1000);
+}
+
 /** Tries each configured model, then falls back to the built-in rules. */
 async function withAi<T>(task: (provider: AiProvider) => Promise<T>): Promise<T> {
-  for (const provider of modelProviders()) {
+  for (const provider of (await aiBudgetLeft()) ? modelProviders() : []) {
     try { return await task(provider); }
     catch (error) { console.error("AI provider failed:", provider.id, (error as Error).message); }
   }
@@ -75,7 +89,11 @@ async function withLogos<T extends { token: string; creator: string }>(rows: T[]
 const body = async (c: { req: { json(): Promise<unknown> } }) => ((await c.req.json().catch(() => null)) ?? {}) as Record<string, unknown>;
 
 export const app = new Hono().basePath("/api");
-app.use(bodyLimit({ maxSize: 8 * 1024, onError: (c) => c.json({ error: "Request is too large." }, 413) }));
+const tooLarge = { onError: (c: { json(body: object, status: 413): Response }) => c.json({ error: "Request is too large." }, 413) };
+const small = bodyLimit({ maxSize: 8 * 1024, ...tooLarge });
+// Telegram messages with formatting can be larger than our own requests.
+const telegramSize = bodyLimit({ maxSize: 64 * 1024, ...tooLarge });
+app.use((c, next) => (c.req.path === "/api/alerts/webhook" ? telegramSize : small)(c, next));
 app.route("/auth", auth);
 app.route("/alerts", alerts);
 app.route("/academy", academy);
@@ -216,6 +234,25 @@ app.get("/launches", rateLimit(30), async (c) => {
     launchCache.set(offset, { expires: Date.now() + 20_000, body });
     return c.json(body);
   } catch { return c.json({ error: "Could not read factory events." }, 502); }
+});
+app.get("/explore", rateLimit(30), async (c) => {
+  const offset = Math.max(0, Math.min(10_000, Math.floor(Number(c.req.query("offset")) || 0)));
+  try {
+    const { launches, total } = await readLaunches(offset, 20);
+    const rows = await withLogos(await withMarket(launches, (l) => l.token));
+    const tokens = await Promise.all(rows.map(async (l) => {
+      const [locks, holders] = await Promise.all([locksFor(l.token as Address).catch(() => null), topHolders(l.token, BigInt(l.supply))]);
+      const warnings = warningsFor({ address: l.token as Address, name: l.name, symbol: l.symbol, topHolders: holders ?? [], pooledWeth: l.weth });
+      return { ...l, locked: locks && lockedShare(locks), warnings, holdersKnown: holders !== null, score: factoryScore };
+    }));
+    return c.json({ tokens, next: offset + 20 < total ? offset + 20 : null });
+  } catch { return c.json({ error: "Could not read factory events." }, 502); }
+});
+app.get("/pools/:address/top", rateLimit(30), async (c) => {
+  const pool = c.req.param("address");
+  if (!isAddress(pool, { strict: false })) return c.json({ error: "Invalid address." }, 400);
+  try { return c.json(await topStaker(getAddress(pool))); }
+  catch { return c.json({ error: "Could not read the stakes." }, 502); }
 });
 app.get("/radar", rateLimit(30), async (c) => {
   try {

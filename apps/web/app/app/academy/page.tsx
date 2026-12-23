@@ -29,7 +29,7 @@ export default function Academy() {
     <>
       <PageHeader icon={BookOpen} title="Ghost Academy" text={`Four short lessons. ${passed.length} of ${LESSONS.length} passed.`} />
       <div className="space-y-3">{LESSONS.map((l, i) => { const Icon = ICONS[l.id]!; return (
-        <Reveal key={l.id} delay={i * 0.06}>
+        <Reveal key={l.id} delay={i * 0.02}>
           <Panel>
             <button aria-expanded={open === l.id} onClick={() => { setOpen(open === l.id ? "" : l.id); setWrong(""); }} className="flex w-full items-center gap-3 text-left"><Icon className="size-6 shrink-0 text-neon" /><span className="flex-1 font-display font-bold">{l.title}</span>{passed.includes(l.id) && <CircleCheck className="size-5 text-neon" />}<motion.span animate={{ rotate: open === l.id ? 180 : 0 }}><ChevronDown className="size-4" /></motion.span></button>
             <AnimatePresence initial={false}>{open === l.id && (

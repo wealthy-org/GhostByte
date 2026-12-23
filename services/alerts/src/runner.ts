@@ -33,8 +33,11 @@ export async function runAlerts({ store, telegram, scan, siteUrl, transfers, lim
   try {
     await syncTelegram(store, telegram);
   } catch (error) {
-    warning = publicReason(error);
-    console.error("Could not process /stop messages:", (error as Error).message);
+    // Telegram refuses polling while a webhook is set. The webhook then does this job, so it is no problem.
+    if (!(await telegram.webhookUrl().catch(() => ""))) {
+      warning = publicReason(error);
+      console.error("Could not process /stop messages:", (error as Error).message);
+    }
   }
 
   const reports = new Map<string, Promise<ScanReport>>();

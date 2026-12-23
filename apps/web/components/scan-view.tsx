@@ -4,6 +4,7 @@ import { ChevronDown, CircleCheck, CircleHelp, Search, TriangleAlert } from "luc
 import { useCallback, useEffect, useRef, useState } from "react";
 import { riskLabel, type Finding } from "@ghostbyte/scanner/rules";
 import type { ScanReport } from "@ghostbyte/scanner/scan";
+import { TokenPicker } from "./token-picker";
 import { track } from "./storage";
 import { Button, Counter, Panel, api } from "@ghostbyte/ui/ui";
 
@@ -39,9 +40,10 @@ export function ScanForm({ run, loading, error }: { run: (a: string, b?: string)
         <input aria-label="Block number (optional)" className="field font-mono" placeholder="Block (optional)" inputMode="numeric" value={block} onChange={(e) => setBlock(e.target.value.replace(/\D/g, ""))} />
         <Button type="submit" loading={loading} disabled={!address.trim()}><Search className="size-4" />Scan</Button>
       </form>
+      <div className="mt-2 empty:hidden"><TokenPicker onPick={(picked) => { setAddress(picked); run(picked); }} /></div>
       {samples.length > 0 && <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-mute">Try from the explorer:{samples.map((s) => <button key={s.address} onClick={() => { setAddress(s.address); run(s.address); }} className="border border-line px-2 py-1 transition hover:-translate-y-0.5 hover:border-neon hover:text-white">{s.symbol}</button>)}</div>}
       {error && <p role="alert" className="mt-3 text-sm text-rose-400">{error}</p>}
-      {loading && <div className="relative mt-4 h-40 overflow-hidden border border-line"><div className="scanline" /><div className="grid-bg absolute inset-0" /><p className="absolute inset-0 grid place-items-center font-mono text-sm text-neon">Reading bytecode and storage...</p></div>}
+      {loading && <div className="relative mt-4 h-40 overflow-hidden border border-line"><div className="scanline" /><div className="grid-bg absolute inset-0" /><p className="absolute inset-0 grid place-items-center font-mono text-sm text-neon">Reading the contract from the chain. This can take a few seconds.</p></div>}
     </Panel>
   );
 }
