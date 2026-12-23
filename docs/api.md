@@ -10,7 +10,7 @@ All endpoints are served under `/api`. Errors return `{ "error": "message" }`. R
 | GET | `/api/tokens/:chainId/:address` | Basic token data |
 | POST | `/api/scans` | Scan a contract: `address`, optional `blockNumber`. `warnings` lists observations outside the score |
 | GET | `/api/scans/:id` | Fetch a report (permanent with `DATABASE_URL`) |
-| GET | `/api/status` | Database state: `connected`, `not configured` or `error` |
+| GET | `/api/status` | Database state: `connected`, `not configured` or `error`. `?check=1` also checks the RPC and explorer, and answers 503 on any failure |
 | GET | `/api/alerts/config` | Whether Telegram alerts are set up |
 | GET | `/api/alerts/me` | Link state and watchlist (wallet session) |
 | POST | `/api/alerts/link`, `/api/alerts/link/confirm`, `/api/alerts/unlink` | Connect or disconnect Telegram (wallet session) |

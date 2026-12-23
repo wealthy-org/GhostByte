@@ -74,4 +74,4 @@ The contracts cannot be paused or upgraded. A fix means deploying new contracts 
 3. **Compromised site:** disable the deployment in Vercel first, then rotate every secret and review recent commits.
 4. **Wrong or unavailable data:** check `/api/status` and `/api/ai/status?check=1`, then the Vercel function logs.
 
-Before any mainnet use: an independent audit, a public security contact, and monitoring of RPC, explorer and database.
+Before any mainnet use: an independent audit, a public security contact, and faster monitoring than the current scheduled checks.

@@ -8,7 +8,7 @@ import { readLiquidity, type Liquidity } from "@ghostbyte/scanner/liquidity";
 import { readVolume } from "@ghostbyte/scanner/volume";
 import { ScanError, collectFacts, scanToken, type ScanReport } from "@ghostbyte/scanner/scan";
 import { fixedSupplyToken, logoRegistry, tokenFactory } from "@ghostbyte/shared/artifacts";
-import { FACTORY_ADDRESS, LOGOS_ADDRESS, publicClient, robinhoodTestnet as chain } from "@ghostbyte/shared/chain";
+import { FACTORY_ADDRESS, LOGOS_ADDRESS, publicClient, robinhoodTestnet as chain, EXPLORER, robinhoodTestnet } from "@ghostbyte/shared/chain";
 import { validateDraft } from "@ghostbyte/shared/schema";
 import { alerts } from "./alerts";
 import { auth } from "./auth";
@@ -116,14 +116,22 @@ app.get("/scans/:id", rateLimit(60), async (c) => {
   const report = await findReport(c.req.param("id"));
   return report ? c.json(report) : c.json({ error: "Report not found." }, 404);
 });
+async function reachable(name: string, check: () => Promise<boolean>) {
+  try { if (await check()) return "ok"; }
+  catch (error) { console.error(`${name} check failed:`, (error as Error).message); }
+  return "error";
+}
+
+/** `?check=1` also reaches the RPC and the explorer. Answers 503 when anything configured fails. */
 app.get("/status", rateLimit(30), async (c) => {
   const store = getStore();
-  if (!store) return c.json({ database: "not configured" });
-  try { await store.ping(); return c.json({ database: "connected" }); }
-  catch (error) {
-    console.error("Database check failed:", (error as Error).message);
-    return c.json({ database: "error" }, 503);
-  }
+  const database = !store ? "not configured" : (await reachable("Database", async () => { await store.ping(); return true; })) === "ok" ? "connected" : "error";
+  if (!c.req.query("check")) return c.json({ database }, database === "error" ? 503 : 200);
+  const [rpc, explorer] = await Promise.all([
+    reachable("RPC", async () => (await publicClient().getChainId()) === robinhoodTestnet.id),
+    reachable("Explorer", async () => (await fetch(`${EXPLORER}/api/v2/stats`, { signal: AbortSignal.timeout(9000) })).ok),
+  ]);
+  return c.json({ database, rpc, explorer }, [database, rpc, explorer].includes("error") ? 503 : 200);
 });
 
 app.get("/tokens/:chainId/:address", rateLimit(), async (c) => {
