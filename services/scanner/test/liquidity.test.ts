@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { VENUES, readLiquidity } from "../src/liquidity";
 import { readVolume } from "../src/volume";
 import { reviewSource } from "../src/source";
+import { warningsFor } from "../src/warnings";
 
 const token = "0x5884aD2f920c162CFBbACc88C9C51AA75eC09E02";
 const pool = "0x52Da6b2ea089D0FB2054b057a88D8Aa516Cb54C3";
@@ -50,5 +51,15 @@ describe("source review", () => {
     const notes = reviewSource([{ path: "T.sol", code: `// tx.origin\ncontract T { string s = "selfdestruct("; function mint(uint a) external onlyOwner { x.delegatecall(""); } }` }]);
     expect(notes.map((n) => n.title)).toEqual(["1 restricted function(s)", "Uses delegatecall"]);
     expect(notes[0]!.detail).toBe("mint (onlyOwner)");
+  });
+});
+
+describe("warnings", () => {
+  it("points out concentration, no pool and borrowed names without touching the score", () => {
+    const base = { address: "0x1111111111111111111111111111111111111111" as const, name: "Night Owl", symbol: "OWL", topHolders: [{ address: "0xabc", share: 10 }], pooledWeth: 1 };
+    expect(warningsFor(base)).toEqual([]);
+    expect(warningsFor({ ...base, symbol: "USDC", pooledWeth: 0, topHolders: [{ address: "0xabc", share: 90 }] })).toHaveLength(3);
+    expect(warningsFor({ ...base, address: token, name: "Amazon", symbol: "AMZN" })).toEqual([]);
+    expect(warningsFor({ ...base, pooledWeth: null })).toEqual([]);
   });
 });

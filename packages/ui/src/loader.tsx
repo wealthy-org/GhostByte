@@ -1,18 +1,26 @@
 "use client";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Logo } from "./logo";
 
-const BOOT_MS = 1400;
+const BOOT_MS = 1100;
 
-/** Full-screen loader for the first visit only. It lives in the root layout, so page changes do not show it again. */
+/** Runs before paint, so a repeat visit never flashes the loader. */
+export const BOOT_SCRIPT = `try{if(sessionStorage.getItem("gb-booted"))document.documentElement.dataset.booted="1"}catch(e){}`;
+
+/** Full-screen loader for the first landing page view in a tab. App pages use their own skeletons. */
 export function Loader() {
   const [done, setDone] = useState(false);
+  const landing = usePathname() === "/";
 
   useEffect(() => {
-    const t = setTimeout(() => setDone(true), BOOT_MS);
+    const skip = !landing || document.documentElement.dataset.booted || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    try { sessionStorage.setItem("gb-booted", "1"); } catch { /* storage can be blocked */ }
+    const t = setTimeout(() => setDone(true), skip ? 0 : BOOT_MS);
     return () => clearTimeout(t);
   }, []);
 
+  if (!landing) return null;
   return (
     <div className="loader" data-phase={done ? "idle" : "boot"} role="status" aria-hidden={done}>
       <div className="loader-mark">

@@ -26,12 +26,22 @@ const index = createIndexer<Row>(
   },
 );
 
-export async function readLaunches(): Promise<Launch[]> {
-  if (!FACTORY_ADDRESS) return [];
+const times = new Map<bigint, string>();
+async function blockTime(blockNumber: bigint) {
+  const hit = times.get(blockNumber);
+  if (hit) return hit;
+  const time = new Date(Number((await client.getBlock({ blockNumber })).timestamp) * 1000).toISOString();
+  if (times.size > 2000) times.clear();
+  times.set(blockNumber, time);
+  return time;
+}
+
+/** Newest first. Confirmations are counted from the chain head, not from how far the index got. */
+export async function readLaunches(offset = 0, limit = 50): Promise<{ launches: Launch[]; total: number }> {
+  if (!FACTORY_ADDRESS) return { launches: [], total: 0 };
   await index.sync();
-  const head = index.head()!;
-  return Promise.all(index.list().slice(0, 50).map(async ({ id, blockNumber, ...row }) => {
-    const block = await client.getBlock({ blockNumber });
-    return { ...row, blockNumber: blockNumber.toString(), time: new Date(Number(block.timestamp) * 1000).toISOString(), confirmed: head - blockNumber >= CONFIRMATIONS };
-  }));
+  const [head, all] = [await client.getBlockNumber(), index.list()];
+  const launches = await Promise.all(all.slice(offset, offset + limit).map(async ({ id, blockNumber, ...row }) =>
+    ({ ...row, blockNumber: blockNumber.toString(), time: await blockTime(blockNumber), confirmed: head - blockNumber >= CONFIRMATIONS })));
+  return { launches, total: all.length };
 }

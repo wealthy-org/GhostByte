@@ -1,5 +1,6 @@
 import { keccak256, parseAbi, type Address, type Hex, type PublicClient } from "viem";
 import { EXPLORER, publicClient } from "@ghostbyte/shared/chain";
+import { warningsFor } from "./warnings";
 import { reviewSource, type SourceNote } from "./source";
 import { readLiquidity, type Liquidity } from "./liquidity";
 import { runRules, type Facts, type Finding } from "./rules";
@@ -22,6 +23,7 @@ export type ScanReport = {
   token: Facts["erc20"]; owner: string | null; paused: boolean | null; score: number; findings: Finding[];
   holders: { available: boolean; source: string; top: Holder[] };
   liquidity: Liquidity;
+  warnings: string[];
   /** Null when no verified source could be read. */
   sourceReview: { address: string; files: number; notes: SourceNote[] } | null;
   sourceVerified: boolean | null;
@@ -111,6 +113,7 @@ export async function scanToken(address: Address, atBlock?: bigint): Promise<Sca
     token: facts.erc20, owner: facts.owner, paused: facts.paused, score, findings,
     holders: { available: top.length > 0, source: "Blockscout explorer index (current, not pinned to the scan block)", top },
     liquidity: liquidity!,
+    warnings: warningsFor({ address, name: facts.erc20.name, symbol: facts.erc20.symbol, topHolders: top, pooledWeth: liquidity!.available ? liquidity!.weth : null }),
     sourceReview,
     sourceVerified: contractData ? Boolean(contractData.is_verified) : null,
     sources: ["Public RPC: rpc.testnet.chain.robinhood.com", "Explorer API: explorer.testnet.chain.robinhood.com"],

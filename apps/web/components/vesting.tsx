@@ -52,7 +52,7 @@ export function LockForm({ preset, onDone }: { preset?: PlanRow[]; onDone?: () =
           {!preset && rows.length > 1 && <button aria-label="Remove recipient" className="self-center text-mute hover:text-white" onClick={() => setRows(rows.filter((_, n) => n !== i))}><Trash2 className="size-4" /></button>}
         </div>
       ))}
-      <p className="text-xs text-amber-200">Locking cannot be undone or revoked. A month counts as 30 days. Rebasing tokens are not supported. The contract is not audited.</p>
+      <p className="text-xs text-amber-200">Experimental and unaudited. Locking cannot be undone or revoked. A month counts as 30 days. Rebasing tokens are not supported. </p>
       <div className="flex flex-wrap gap-3">
         <Button loading={busy === "lock"} onClick={lock}><Lock className="size-4" />{address ? "Approve and lock" : "Connect wallet"}</Button>
         {!preset && rows.length < 20 && <Button variant="ghost" onClick={() => setRows([...rows, blank])}><Plus className="size-4" />Add recipient</Button>}
@@ -61,7 +61,7 @@ export function LockForm({ preset, onDone }: { preset?: PlanRow[]; onDone?: () =
   );
 }
 
-type Row = { id: bigint; symbol: string; token: string; beneficiary: string; total: string; released: string; claimable: bigint; claimableText: string; end: number };
+type Row = { id: bigint; symbol: string; token: string; beneficiary: string; total: string; released: string; claimable: bigint; claimableText: string; start: number; end: number };
 
 export function VestingPanel() {
   const [rows, setRows] = useState<Row[]>([]);
@@ -79,7 +79,7 @@ export function VestingPanel() {
       ]);
       const info = await tokenInfo(s.token);
       const text = (v: bigint) => Number(formatUnits(v, info.decimals)).toLocaleString("en-US", { maximumFractionDigits: 4 });
-      return { id, symbol: info.symbol, token: info.address, beneficiary: s.beneficiary, total: text(s.total), released: text(s.released), claimable: vested - s.released, claimableText: text(vested - s.released), end: Number(s.start + s.cliff + s.duration) * 1000 };
+      return { id, symbol: info.symbol, token: info.address, beneficiary: s.beneficiary, total: text(s.total), released: text(s.released), claimable: vested - s.released, claimableText: text(vested - s.released), start: Number(s.start) * 1000, end: Number(s.start + s.cliff + s.duration) * 1000 };
     })));
   }, [address]);
   useEffect(() => { load().catch(() => setRows([])); }, [load]);
@@ -92,7 +92,7 @@ export function VestingPanel() {
         {!rows.length && <p className="text-sm text-mute">{address ? "No schedules for this wallet." : "Connect a wallet to see schedules."}</p>}
         {rows.map((r) => (
           <div key={String(r.id)} className="flex flex-wrap items-center justify-between gap-3 border-t border-line py-3 text-sm">
-            <span><span className="font-semibold">{r.total} <a className="text-neon" href={`${EXPLORER}/token/${r.token}`} target="_blank" rel="noreferrer">{r.symbol}</a></span> to <span className="font-mono">{short(r.beneficiary)}</span><span className="block text-xs text-mute">Released {r.released}. Claimable now {r.claimableText}. Ends {new Date(r.end).toLocaleDateString("en-US", { dateStyle: "medium" })}.</span></span>
+            <span><span className="font-semibold">{r.total} <a className="text-neon" href={`${EXPLORER}/token/${r.token}`} target="_blank" rel="noreferrer">{r.symbol}</a></span> to <span className="font-mono">{short(r.beneficiary)}</span><span className="block text-xs text-mute">Released {r.released}. Claimable now {r.claimableText}. Starts {new Date(r.start).toLocaleDateString("en-US", { dateStyle: "medium" })}, ends {new Date(r.end).toLocaleDateString("en-US", { dateStyle: "medium" })}.</span></span>
             <Button variant="ghost" disabled={r.claimable === 0n} loading={busy === `r${r.id}`} onClick={() => run(`r${r.id}`, async () => { await send({ address: VAULT_ADDRESS!, abi, functionName: "release", args: [r.id] }); await load(); }, "Released.")}>Release</Button>
           </div>
         ))}

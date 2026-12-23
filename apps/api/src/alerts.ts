@@ -3,6 +3,7 @@ import { Hono, type Context } from "hono";
 import { isAddress, type PublicClient } from "viem";
 import { snapshotOf } from "@ghostbyte/alerts/detect";
 import { publicReason, runAlerts, safeName } from "@ghostbyte/alerts/runner";
+import { syncTelegram } from "@ghostbyte/alerts/sync";
 import { createTelegram, type Telegram } from "@ghostbyte/alerts/telegram";
 import { largeTransfers } from "@ghostbyte/alerts/transfers";
 import { getStore, type Store } from "@ghostbyte/db";
@@ -79,10 +80,11 @@ alerts.post("/link", async (c) => {
 alerts.post("/link/confirm", async (c) => {
   const code = String(((await c.req.json().catch(() => null)) as { code?: unknown } | null)?.code ?? "");
   if (!(await c.var.store.hasLinkCode(code, c.var.wallet))) return c.json({ error: "This link expired. Start again." }, 400);
-  const message = (await c.var.telegram.messages()).find((m) => m.text === `/start ${code}`);
-  if (!message) return c.json({ error: "No message yet. Press Start in Telegram, then check again." }, 409);
-  await c.var.store.link(c.var.wallet, message.chatId);
-  await c.var.telegram.send(message.chatId, `GHOSTBYTE alerts are connected to wallet ${c.var.wallet}.\nIf this was not you, send /stop.`).catch(() => {});
+  await syncTelegram(c.var.store, c.var.telegram);
+  const chatId = await c.var.store.linkCodeChat(code, c.var.wallet);
+  if (!chatId) return c.json({ error: "No message yet. Press Start in Telegram, then check again." }, 409);
+  await c.var.store.link(c.var.wallet, chatId);
+  await c.var.telegram.send(chatId, `GHOSTBYTE alerts are connected to wallet ${c.var.wallet}.\nIf this was not you, send /stop.`).catch(() => {});
   return overview(c);
 });
 

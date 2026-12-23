@@ -23,3 +23,9 @@ jobs:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
           curl --fail-with-body --silent --show-error --max-time 60 -X POST "${APP_URL%/}/api/alerts/run" -H "authorization: Bearer $CRON_SECRET"
+      # A failed step emails the repository owner, so a broken AI model does not go unnoticed.
+      - name: Check the AI model
+        env:
+          APP_URL: ${{ vars.APP_URL }}
+        run: |
+          curl --fail-with-body --silent --show-error --max-time 60 "${APP_URL%/}/api/ai/status?check=1"

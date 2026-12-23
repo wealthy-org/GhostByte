@@ -36,6 +36,8 @@ export function readSession(header?: string) {
 /** Signature challenge with a single-use nonce. Proves wallet control; it never sends a transaction. */
 export const auth = new Hono()
   .post("/challenge", rateLimit(), async (c) => {
+    // A random secret differs between serverless instances, so sessions would fail at random.
+    if (process.env.VERCEL && !process.env.SESSION_SECRET) return c.json({ error: "Sign-in is not set up: SESSION_SECRET is missing." }, 503);
     const { address } = await c.req.json().catch(() => ({ address: "" }));
     if (!isAddress(String(address))) return c.json({ error: "Invalid address." }, 400);
     const message = `Sign in to GHOSTBYTE\nAddress: ${address}\nChain ID: 46630\nNonce: ${randomBytes(16).toString("hex")}\nThis signature does not send a transaction or cost gas.`;

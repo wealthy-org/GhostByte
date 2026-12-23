@@ -1,13 +1,13 @@
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { encodeDeployData, formatEther, getAddress, hexToString, isAddress, size, slice, type Address, type PublicClient } from "viem";
-import { modelProviders, rulesProvider, safeDraft, type AiProvider } from "@ghostbyte/ai";
+import { aiHealth, modelProviders, rulesProvider, safeDraft, type AiProvider } from "@ghostbyte/ai";
 import { getStore } from "@ghostbyte/db";
 import { readExplorerTokens, readLaunches } from "@ghostbyte/indexer";
 import { readLiquidity, type Liquidity } from "@ghostbyte/scanner/liquidity";
 import { readVolume } from "@ghostbyte/scanner/volume";
 import { ScanError, collectFacts, scanToken, type ScanReport } from "@ghostbyte/scanner/scan";
-import { fixedSupplyToken, logoRegistry } from "@ghostbyte/shared/artifacts";
+import { fixedSupplyToken, logoRegistry, tokenFactory } from "@ghostbyte/shared/artifacts";
 import { FACTORY_ADDRESS, LOGOS_ADDRESS, publicClient, robinhoodTestnet as chain } from "@ghostbyte/shared/chain";
 import { validateDraft } from "@ghostbyte/shared/schema";
 import { alerts } from "./alerts";
@@ -158,7 +158,18 @@ app.post("/ai/explain", rateLimit(30), async (c) => {
   }
   return c.json(result);
 });
-app.get("/ai/status", (c) => c.json({ models: modelProviders().map((p) => p.id) }));
+let lastCheck = 0;
+/** `?check=1` makes one real call per model, at most every five minutes, so failures are visible. */
+app.get("/ai/status", rateLimit(10), async (c) => {
+  const providers = modelProviders();
+  if (c.req.query("check") && Date.now() - lastCheck > 5 * 60_000) {
+    lastCheck = Date.now();
+    await Promise.all(providers.map((p) => p.ping?.().catch(() => {})));
+  }
+  const health = aiHealth();
+  const failing = providers.length > 0 && providers.every((p) => health[p.id]?.ok === false);
+  return c.json({ models: providers.map((p) => p.id), health }, failing && c.req.query("check") ? 503 : 200);
+});
 
 app.post("/simulations", rateLimit(), async (c) => {
   const input = await body(c);
@@ -168,22 +179,41 @@ app.post("/simulations", rateLimit(), async (c) => {
   try {
     const client = publicClient();
     const data = encodeDeployData({ abi: fixedSupplyToken.abi, bytecode: fixedSupplyToken.bytecode, args: [draft.name, draft.symbol, BigInt(draft.supply) * 10n ** 18n, sender] });
-    const [gas, gasPrice, block] = await Promise.all([client.estimateGas({ account: sender, data }), client.getGasPrice(), client.getBlockNumber()]);
+    const [gas, gasPrice, block] = await Promise.all([
+      FACTORY_ADDRESS
+        ? client.estimateContractGas({ account: sender, address: FACTORY_ADDRESS, abi: tokenFactory.abi, functionName: "launch", args: [draft.name, draft.symbol, BigInt(draft.supply) * 10n ** 18n, ""] })
+        : client.estimateGas({ account: sender, data }), client.getGasPrice(), client.getBlockNumber()]);
     await record(c, "simulate", draft.symbol);
     return c.json({
       gas: gas.toString(), gasPriceWei: gasPrice.toString(), costEth: formatEther(gas * gasPrice), blockNumber: block.toString(), time: new Date().toISOString(),
-      assumptions: ["Direct deployment of the fixed-supply token. A factory launch uses slightly different gas.", "Gas price is read at request time and can change.", "No transaction is sent."],
+      assumptions: [FACTORY_ADDRESS ? "A launch through the token factory, without a metadata link." : "Direct deployment of the fixed-supply token.", "Gas price is read at request time and can change.", "No transaction is sent."],
     });
   } catch { return c.json({ error: "Gas estimation failed. The public RPC may be busy." }, 502); }
 });
 
+const PAGE_SIZE = 40;
+const launchCache = new Map<number, { expires: number; body: object }>();
+
 app.get("/launches", rateLimit(30), async (c) => {
-  try { return c.json({ factory: FACTORY_ADDRESS, updatedAt: new Date().toISOString(), launches: await withLogos(await withMarket(await readLaunches(), (l) => l.token)) }); }
-  catch { return c.json({ error: "Could not read factory events." }, 502); }
+  const offset = Math.max(0, Math.min(10_000, Math.floor(Number(c.req.query("offset")) || 0)));
+  const hit = launchCache.get(offset);
+  if (hit && hit.expires > Date.now()) return c.json(hit.body);
+  try {
+    const { launches, total } = await readLaunches(offset, PAGE_SIZE);
+    const body = {
+      factory: FACTORY_ADDRESS, updatedAt: new Date().toISOString(), next: offset + PAGE_SIZE < total ? offset + PAGE_SIZE : null,
+      launches: await withLogos(await withMarket(launches, (l) => l.token)),
+    };
+    if (launchCache.size > 50) launchCache.clear();
+    launchCache.set(offset, { expires: Date.now() + 20_000, body });
+    return c.json(body);
+  } catch { return c.json({ error: "Could not read factory events." }, 502); }
 });
 app.get("/radar", rateLimit(30), async (c) => {
-  try { return c.json({ updatedAt: new Date().toISOString(), tokens: await withMarket(await readExplorerTokens(), (t) => t.address) }); }
-  catch { return c.json({ error: "The explorer index is unavailable right now." }, 502); }
+  try {
+    const { tokens, next } = await readExplorerTokens(c.req.query("cursor"));
+    return c.json({ updatedAt: new Date().toISOString(), tokens: await withMarket(tokens, (t) => t.address), next });
+  } catch { return c.json({ error: "The explorer index is unavailable right now." }, 502); }
 });
 
 app.notFound((c) => c.json({ error: "Not found." }, 404));

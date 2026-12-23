@@ -19,11 +19,11 @@ export function Decode({ text, className = "", delay = 0 }: { text: string; clas
       wait = setTimeout(() => {
         let step = 0;
         timer = setInterval(() => {
-          step += Math.max(0.6, text.length / 26);
+          step += Math.max(0.6, text.length / 14);
           setShown([...text].map((c, i) => (i < step || c === " " ? c : GLYPHS[(Math.random() * 16) | 0])).join(""));
           if (step >= text.length) clearInterval(timer);
         }, 32);
-      }, delay);
+      }, document.documentElement.dataset.booted ? 0 : delay);
     });
     seen.observe(node);
     return () => { seen.disconnect(); clearInterval(timer); clearTimeout(wait); };
@@ -32,8 +32,8 @@ export function Decode({ text, className = "", delay = 0 }: { text: string; clas
   // The real text reserves the space, so the noise never shifts the layout.
   return (
     <span ref={ref} className={`relative inline-block ${className}`}>
-      <span className="invisible">{text}</span>
-      <span aria-hidden className="absolute inset-0 whitespace-nowrap">{shown}</span>
+      <span aria-hidden className="decode-size invisible" data-text={text} />
+      <span aria-hidden className="decode-noise absolute inset-0 whitespace-nowrap" data-text={shown} />
       <span className="sr-only">{text}</span>
     </span>
   );

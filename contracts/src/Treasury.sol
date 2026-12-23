@@ -8,6 +8,8 @@ import {Address} from "@openzeppelin/contracts/utils/Address.sol";
 import {StakingPool} from "./StakingPool.sol";
 
 /// @notice Funds that move only after stakers vote. No owner and no other way out.
+/// @dev Token voting cannot stop a holder of most of the stake from winning votes. The long delays,
+/// the spending cap and the cooldown limit how fast that holder can move funds, and give notice.
 contract Treasury is ReentrancyGuard {
     using SafeERC20 for IERC20;
 
@@ -34,9 +36,13 @@ contract Treasury is ReentrancyGuard {
         string description;
     }
 
-    uint256 public constant VOTING_PERIOD = 1 days;
-    uint256 public constant TIMELOCK = 1 days;
-    uint256 public constant EXECUTION_WINDOW = 7 days;
+    uint256 public constant VOTING_PERIOD = 3 days;
+    uint256 public constant TIMELOCK = 3 days;
+    uint256 public constant EXECUTION_WINDOW = 14 days;
+    /// @dev One proposal may move at most this share of the balance, once per cooldown.
+    uint256 public constant MAX_SPEND_PERCENT = 10;
+    uint256 public constant EXECUTION_COOLDOWN = 7 days;
+    uint256 public lastExecution;
     /// @dev Share of the token's total supply that must vote.
     uint256 public constant QUORUM_PERCENT = 4;
 
@@ -52,6 +58,8 @@ contract Treasury is ReentrancyGuard {
     error NotEnoughStake();
     error CannotVote();
     error NotReady();
+    error CooldownActive();
+    error SpendTooLarge();
 
     constructor(StakingPool pool_) {
         pool = pool_;
@@ -99,6 +107,11 @@ contract Treasury is ReentrancyGuard {
     function execute(uint256 id) external nonReentrant {
         if (state(id) != State.Ready) revert NotReady();
         Proposal storage p = _proposals[id];
+        // slither-disable-next-line timestamp
+        if (lastExecution != 0 && block.timestamp < lastExecution + EXECUTION_COOLDOWN) revert CooldownActive();
+        uint256 balance = p.asset == address(0) ? address(this).balance : IERC20(p.asset).balanceOf(address(this));
+        if (p.amount > (balance * MAX_SPEND_PERCENT) / 100) revert SpendTooLarge();
+        lastExecution = block.timestamp;
         p.executed = true;
         emit Executed(id);
         if (p.asset == address(0)) Address.sendValue(payable(p.to), p.amount);

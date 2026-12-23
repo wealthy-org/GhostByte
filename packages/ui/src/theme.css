@@ -62,8 +62,10 @@ h1, h2, h3 { font-family: var(--font-display); letter-spacing: -0.01em; }
 .loader-name { font-family: "Chakra Petch", sans-serif; font-weight: 700; letter-spacing: .34em; font-size: 15px; color: #fff; }
 .loader-name span { color: #03fadb; }
 .loader-bar { width: 180px; height: 2px; overflow: hidden; background: rgb(3 250 219 / .14); }
-.loader-bar i { display: block; width: 100%; height: 100%; background: #03fadb; transform-origin: left; animation: loader-fill 1.4s cubic-bezier(.3,.7,.2,1) both; }
+.loader-bar i { display: block; width: 100%; height: 100%; background: #03fadb; transform-origin: left; animation: loader-fill 1.1s cubic-bezier(.3,.7,.2,1) both; }
 .loader[data-phase="idle"] * { animation: none !important; }
+html[data-booted] .loader { display: none; }
+.decode-size::before, .decode-noise::before { content: attr(data-text); }
 @keyframes loader-spin { to { transform: rotate(360deg); } }
 @keyframes loader-pulse { 50% { transform: scale(.9); } }
 @keyframes loader-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }

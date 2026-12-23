@@ -50,7 +50,7 @@ progress.get("/", async (c) => {
 progress.post("/launches", async (c) => {
   const wallet = readSession(c.req.header("authorization"))!.address.toLowerCase();
   try {
-    for (const launch of await readLaunches()) if (launch.creator.toLowerCase() === wallet) await record(c, "launch", launch.token.toLowerCase());
+    for (const launch of (await readLaunches(0, 1000)).launches) if (launch.creator.toLowerCase() === wallet) await record(c, "launch", launch.token.toLowerCase());
   } catch { return c.json({ error: "Could not read factory events." }, 502); }
   return summary(c);
 });

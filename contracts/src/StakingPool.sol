@@ -8,7 +8,8 @@ import {SafeCast} from "@openzeppelin/contracts/utils/math/SafeCast.sol";
 import {Checkpoints} from "@openzeppelin/contracts/utils/structs/Checkpoints.sol";
 
 /// @notice Stake a token to gain voting power and a share of rewards paid in the same token.
-/// Anyone can add rewards. No admin. Rebasing tokens are not supported.
+/// Only the funder fixed at creation can add rewards, and an active period can never be shortened or
+/// slowed down. No admin. Rebasing tokens are not supported.
 contract StakingPool is ReentrancyGuard {
     using SafeERC20 for IERC20;
     using Checkpoints for Checkpoints.Trace208;
@@ -16,6 +17,7 @@ contract StakingPool is ReentrancyGuard {
     uint256 private constant PRECISION = 1e18;
 
     IERC20 public immutable token;
+    address public immutable funder;
     uint256 public totalStaked;
     mapping(address => uint256) public staked;
 
@@ -38,9 +40,12 @@ contract StakingPool is ReentrancyGuard {
     error InvalidAmount();
     error InvalidDuration();
     error RateWouldDrop();
+    error NotFunder();
+    error PeriodWouldShorten();
 
-    constructor(IERC20 token_) {
+    constructor(IERC20 token_, address funder_) {
         token = token_;
+        funder = funder_;
     }
 
     function _pull(uint256 amount) private returns (uint256 received) {
@@ -114,10 +119,14 @@ contract StakingPool is ReentrancyGuard {
         token.safeTransfer(msg.sender, amount);
     }
 
-    /// @notice Adds rewards and restarts the period. It may not slow down an active period.
+    /// @notice Adds rewards and restarts the period. It may not shorten or slow down an active period.
     function fund(uint256 amount, uint256 duration) external nonReentrant {
+        if (msg.sender != funder) revert NotFunder();
         if (duration < 1 hours || duration > 365 days) revert InvalidDuration();
         _update(address(0));
+        // Squeezing the remaining rewards into less time would favour whoever stakes just then.
+        // slither-disable-next-line timestamp
+        if (block.timestamp < periodFinish && block.timestamp + duration < periodFinish) revert PeriodWouldShorten();
         uint256 received = _pull(amount);
         bool active = block.timestamp < periodFinish;
         // The stored rate is already scaled by PRECISION, so the lost remainder is dust.

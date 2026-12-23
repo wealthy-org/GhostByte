@@ -46,7 +46,7 @@ export function ScanForm({ run, loading, error }: { run: (a: string, b?: string)
   );
 }
 
-export function Gauge({ score }: { score: number }) {
+export function Gauge({ score, unavailable = 0 }: { score: number; unavailable?: number }) {
   const color = score >= 60 ? "#fb7185" : score >= 25 ? "#fcd34d" : "#03fadb";
   const hex = "M60 6L107 33V87L60 114L13 87V33Z";
   return (
@@ -56,20 +56,24 @@ export function Gauge({ score }: { score: number }) {
         <div className="absolute inset-0 grid place-content-center text-center"><div className="font-display text-4xl font-bold" style={{ color }}><Counter to={score} /></div><div className="text-xs text-mute">risk out of 100</div></div>
       </div>
       <p className="mt-2 text-center text-sm font-semibold" style={{ color }}>{riskLabel(score)}</p>
+      {unavailable > 0 && <p className="mt-1 text-center text-xs text-mute">{unavailable} check{unavailable === 1 ? "" : "s"} had no data</p>}
     </div>
   );
 }
 
+const ORDER = { flag: 0, unavailable: 1, pass: 2 };
+export const byStatus = (findings: Finding[]) => [...findings].sort((a, b) => ORDER[a.status] - ORDER[b.status] || b.weight - a.weight);
+
 const severity = { high: "text-rose-300 border-rose-400/40", medium: "text-amber-200 border-amber-300/40", low: "text-sky-200 border-sky-300/40", info: "text-mute border-line" };
 export const StatusIcon = ({ status }: { status: Finding["status"] }) => status === "pass" ? <CircleCheck className="size-5 shrink-0 text-neon" /> : status === "flag" ? <TriangleAlert className="size-5 shrink-0 text-rose-400" /> : <CircleHelp className="size-5 shrink-0 text-mute" />;
 
-export function FindingRow({ finding: f, index }: { finding: Finding; index: number }) {
+export function FindingRow({ finding: f, index, idle = false }: { finding: Finding; index: number; idle?: boolean }) {
   const [open, setOpen] = useState(false);
   return (
     <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: index * 0.05 }} className="border border-line bg-panel transition-colors hover:border-neon/50">
       <button aria-expanded={open} onClick={() => setOpen(!open)} className="flex w-full items-center gap-3 p-3 text-left text-sm">
         <StatusIcon status={f.status} /><span className="flex-1 font-medium">{f.title}</span>
-        <span className={`border px-2 py-0.5 text-[11px] capitalize ${severity[f.severity]}`}>{f.severity}</span>
+        <span className={`border px-2 py-0.5 text-[11px] capitalize ${f.status === "flag" ? severity[f.severity] : severity.info}`}>{f.status === "flag" ? f.severity : f.status === "pass" ? "Passed" : idle ? "Not run" : "No data"}</span>
         <motion.span animate={{ rotate: open ? 180 : 0 }}><ChevronDown className="size-4 text-mute" /></motion.span>
       </button>
       <AnimatePresence initial={false}>

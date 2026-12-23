@@ -18,12 +18,19 @@ export function createTelegram(token: string, request: typeof fetch = fetch) {
 
   return {
     botName: async () => (name ??= (await required<{ username: string }>("getMe")).username),
-    /** The latest private messages sent to the bot. */
-    async messages(): Promise<Incoming[]> {
-      type Update = { message?: { text?: string; date: number; chat: { id: number; type: string } } };
-      const updates = await required<Update[]>("getUpdates", { offset: -100, timeout: 0, allowed_updates: ["message"] });
-      return updates.flatMap(({ message }) =>
-        message?.text && message.chat.type === "private" ? [{ chatId: String(message.chat.id), text: message.text.trim(), sentAt: message.date * 1000 }] : []);
+    /**
+     * Up to 100 updates from `offset`, oldest first. Asking with a higher offset makes Telegram forget
+     * the earlier ones, so save their effects before moving on.
+     */
+    async updates(offset: number): Promise<{ messages: Incoming[]; next: number; full: boolean }> {
+      type Update = { update_id: number; message?: { text?: string; date: number; chat: { id: number; type: string } } };
+      const updates = await required<Update[]>("getUpdates", { offset, limit: 100, timeout: 0, allowed_updates: ["message"] });
+      return {
+        messages: updates.flatMap(({ message }) =>
+          message?.text && message.chat.type === "private" ? [{ chatId: String(message.chat.id), text: message.text.trim(), sentAt: message.date * 1000 }] : []),
+        next: updates.length ? updates[updates.length - 1]!.update_id + 1 : offset,
+        full: updates.length === 100,
+      };
     },
     /** Returns false when the user has blocked the bot. */
     async send(chatId: string, text: string) {

@@ -78,5 +78,7 @@ Watchlists are stored in the database and checked on a schedule, so alerts arriv
 
 The `Alerts` workflow runs about every 30 minutes and can be delayed by GitHub. Start it by hand from the Actions tab to test. GitHub disables scheduled workflows in public repositories after 60 days without activity.
 
+The scheduled workflow also calls `/api/ai/status?check=1`, so GitHub emails you when every AI model fails. Set `NEXT_PUBLIC_APP_URL` if the site has a custom domain.
+
 Send `/stop` to the bot to disconnect. It takes effect on the next check. The bot must not have a webhook set.
 

@@ -57,7 +57,7 @@ describe("community", () => {
     await send(token, erc20, "approve", [c.pool, parseEther("200000")]);
     await send(c.pool, pool, "stake", [parseEther("100000")]);
     await send(c.pool, pool, "fund", [parseEther("1000"), 3600n]);
-    await expect(send(c.pool, pool, "fund", [1n, 3600n * 100n])).rejects.toThrow();
+    await expect(send(c.pool, pool, "fund", [1n, 3600n * 100n])).rejects.toThrow("RateWouldDrop");
     await warp(7200);
     const before = await balance(chain.account!);
     await send(c.pool, pool, "claim");
@@ -65,15 +65,15 @@ describe("community", () => {
     expect(reward <= parseEther("1000") && reward > parseEther("999")).toBe(true);
 
     await send(token, erc20, "transfer", [c.treasury, parseEther("50")]);
-    await expect(send(c.treasury, gov, "propose", [chain.other!, token, parseEther("50"), "x"], chain.other!)).rejects.toThrow("NotEnoughStake");
-    await send(c.treasury, gov, "propose", [chain.other!, token, parseEther("50"), "Pay a contributor"]);
+    await expect(send(c.treasury, gov, "propose", [chain.other!, token, parseEther("5"), "x"], chain.other!)).rejects.toThrow("NotEnoughStake");
+    await send(c.treasury, gov, "propose", [chain.other!, token, parseEther("5"), "Pay a contributor"]);
     await send(c.treasury, gov, "vote", [0n, true]);
     await expect(send(c.treasury, gov, "vote", [0n, true])).rejects.toThrow("CannotVote");
     await expect(send(c.treasury, gov, "execute", [0n])).rejects.toThrow("NotReady");
-    await warp(2 * 86_400 + 10);
+    await warp(6 * 86_400 + 10);
     const had = await balance(chain.other!);
     await send(c.treasury, gov, "execute", [0n]);
-    expect((await balance(chain.other!)) - had).toBe(parseEther("50"));
+    expect((await balance(chain.other!)) - had).toBe(parseEther("5"));
     await expect(send(c.treasury, gov, "execute", [0n])).rejects.toThrow("NotReady");
     await send(c.pool, pool, "unstake", [parseEther("100000")]);
   });
@@ -87,8 +87,47 @@ describe("community", () => {
     await warp(10);
     await send(c.treasury, treasury.abi as Abi, "propose", [chain.other!, token, 1n, "small"]);
     await send(c.treasury, treasury.abi as Abi, "vote", [0n, true]);
-    await warp(2 * 86_400);
+    await warp(4 * 86_400);
     expect(await read<number>(c.treasury, treasury.abi as Abi, "state", [0n])).toBe(3);
+  });
+});
+
+describe("community protections", () => {
+  async function community() {
+    const factory = await deploy(communityFactory);
+    await send(factory, communityFactory.abi as Abi, "create", [token]);
+    return read<{ pool: Address; treasury: Address }>(factory, communityFactory.abi as Abi, "community", [0n]);
+  }
+  const pool = stakingPool.abi as Abi;
+  const gov = treasury.abi as Abi;
+
+  it("does not let anyone squeeze the reward period", async () => {
+    const c = await community();
+    await send(token, erc20, "approve", [c.pool, parseEther("1000")]);
+    await send(c.pool, pool, "fund", [parseEther("900"), 30n * 86_400n]);
+    const finish = await read<bigint>(c.pool, pool, "periodFinish");
+    await expect(send(c.pool, pool, "fund", [1n, 3600n], chain.other!)).rejects.toThrow("NotFunder");
+    await expect(send(c.pool, pool, "fund", [1n, 3600n])).rejects.toThrow("PeriodWouldShorten");
+    expect(await read<bigint>(c.pool, pool, "periodFinish")).toBe(finish);
+  });
+
+  it("does not let a single large staker empty the treasury at once", async () => {
+    const c = await community();
+    await send(token, erc20, "approve", [c.pool, parseEther("50000")]);
+    await send(c.pool, pool, "stake", [parseEther("50000")]);
+    await send(token, erc20, "transfer", [c.treasury, parseEther("1000")]);
+    await warp(10);
+    for (const amount of ["1000", "100", "90"]) {
+      await send(c.treasury, gov, "propose", [chain.account!, token, parseEther(amount), "take"]);
+    }
+    for (const id of [0n, 1n, 2n]) await send(c.treasury, gov, "vote", [id, true]);
+    await warp(6 * 86_400 + 10);
+    await expect(send(c.treasury, gov, "execute", [0n])).rejects.toThrow("SpendTooLarge");
+    await send(c.treasury, gov, "execute", [1n]);
+    await expect(send(c.treasury, gov, "execute", [2n])).rejects.toThrow("CooldownActive");
+    await warp(7 * 86_400 + 10);
+    await send(c.treasury, gov, "execute", [2n]);
+    expect(await balance(c.treasury)).toBe(parseEther("810"));
   });
 });
 

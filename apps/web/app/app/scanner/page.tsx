@@ -2,7 +2,7 @@
 import { motion } from "motion/react";
 import { BellPlus, Download, ExternalLink, ScanSearch, Sparkles } from "lucide-react";
 import { useState } from "react";
-import { FindingRow, Gauge, ScanForm, useScan } from "@/components/scan-view";
+import { byStatus, FindingRow, Gauge, ScanForm, useScan } from "@/components/scan-view";
 import { NO_WATCHED, track, useStored, type Watched } from "@/components/storage";
 import { useToast } from "@/components/toast";
 import { Button, Empty, PageHeader, Panel, api } from "@ghostbyte/ui/ui";
@@ -47,7 +47,7 @@ function Report({ report: r }: { report: ScanReport }) {
   return (
     <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="space-y-4">
       <div className="grid gap-4 md:grid-cols-[16rem_1fr]">
-        <Panel><Gauge score={r.score} /></Panel>
+        <Panel><Gauge score={r.score} unavailable={r.findings.filter((x) => x.status === "unavailable").length} /></Panel>
         <Panel className="min-w-0">
           <h2 className="text-xl font-bold break-words">{r.token.name ?? "Unnamed contract"} <span className="text-neon">{r.token.symbol}</span></h2>
           <a href={`${EXPLORER}/address/${r.address}`} target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center gap-1 font-mono text-xs break-all text-mute underline">{r.address}<ExternalLink className="size-3 shrink-0" /></a>
@@ -55,6 +55,13 @@ function Report({ report: r }: { report: ScanReport }) {
           <div className="mt-4 flex flex-wrap gap-2"><Button loading={busy} onClick={explain}><Sparkles className="size-4" />Explain</Button><Button variant="ghost" disabled={watching} onClick={watch}><BellPlus className="size-4" />{watching ? "Watching" : "Watch"}</Button><Button variant="ghost" onClick={download}><Download className="size-4" />JSON</Button></div>
         </Panel>
       </div>
+      {!!r.warnings?.length && (
+        <Panel>
+          <h3 className="mb-2 font-bold text-amber-200">Check before you trust it</h3>
+          <ul className="space-y-1 text-sm">{r.warnings.map((w) => <li key={w}>{w}</li>)}</ul>
+          <p className="mt-2 text-xs text-mute">These observations do not change the score.</p>
+        </Panel>
+      )}
       {text && <Panel><h3 className="mb-2 flex items-center gap-2 font-bold"><Sparkles className="size-4 text-neon" />In plain language</h3><p className="mb-3 text-xs text-mute">{text.provider === "rules" ? "Template-based summary of the rule results. No AI model was used." : `Written by ${text.provider} from the rule results. AI can be wrong. The score comes from the rules.`}</p>{text.paragraphs.map((p, i) => <motion.p key={i} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.25 }} className="mb-2 text-sm break-words">{p}</motion.p>)}</Panel>}
       {r.liquidity.available && r.liquidity.pools.length > 0 && (
         <Panel>
@@ -76,7 +83,7 @@ function Report({ report: r }: { report: ScanReport }) {
           {r.sourceReview.notes.map((n) => <div key={n.title} className="border-t border-line py-2 text-sm"><p className="font-semibold">{n.title}</p><p className="font-mono text-xs break-words text-mute">{n.detail}</p></div>)}
         </Panel>
       )}
-      <div className="space-y-2">{[...r.findings].sort((a, b) => b.weight - a.weight).map((f, i) => <FindingRow key={f.id} finding={f} index={i} />)}</div>
+      <div className="space-y-2">{byStatus(r.findings).map((f, i) => <FindingRow key={f.id} finding={f} index={i} />)}</div>
       <Panel>
         <h3 className="font-bold">Holder distribution</h3>
         <p className="mb-3 text-xs text-mute">{r.holders.source}</p>

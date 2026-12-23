@@ -27,6 +27,11 @@ export const SCHEMA = [
     wallet text not null,
     expires bigint not null
   )`,
+  `alter table link_codes add column if not exists chat_id text`,
+  `create table if not exists telegram_offset (
+    id integer primary key,
+    next_update bigint not null
+  )`,
   `create table if not exists telegram_links (
     wallet text primary key,
     chat_id text not null,

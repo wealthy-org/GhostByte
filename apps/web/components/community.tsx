@@ -14,6 +14,7 @@ const STATES = ["Voting", "Waiting for timelock", "Ready to execute", "Defeated"
 
 type Community = { id: number; creator: Address; token: Address; pool: Address; treasury: Address; symbol: string };
 type Detail = {
+  creatorStake: bigint; supply: bigint; creatorBalance: bigint;
   decimals: number; totalStaked: bigint; staked: bigint; earned: bigint; balance: bigint; ratePerDay: bigint; finish: number;
   treasuryToken: bigint; treasuryEth: bigint;
   proposals: { id: number; to: Address; asset: Address; amount: bigint; description: string; deadline: number; forVotes: bigint; againstVotes: bigint; quorum: bigint; state: number; voted: boolean }[];
@@ -48,8 +49,12 @@ async function readDetail(c: Community, wallet: Address | null): Promise<Detail>
     ]);
     return { ...p, id, state, voted };
   }));
+  const [creatorStake, creatorBalance, supply] = await Promise.all([
+    read<bigint>(c.pool, poolAbi, "staked", [c.creator]), balanceOf(c.creator),
+    reader().readContract({ address: c.token, abi: erc20Abi, functionName: "totalSupply" }),
+  ]);
   const active = Number(finish) * 1000 > Date.now();
-  return { decimals, totalStaked, staked, earned, balance, ratePerDay: active ? (rate * 86_400n) / 10n ** 18n : 0n, finish: Number(finish) * 1000, treasuryToken, treasuryEth, proposals };
+  return { creatorStake, creatorBalance, supply, decimals, totalStaked, staked, earned, balance, ratePerDay: active ? (rate * 86_400n) / 10n ** 18n : 0n, finish: Number(finish) * 1000, treasuryToken, treasuryEth, proposals };
 }
 
 function Manage({ community: c }: { community: Community }) {
@@ -66,8 +71,17 @@ function Manage({ community: c }: { community: Community }) {
   const button = (label: string, text: string, task: () => Promise<unknown>, disabled = false) => <Button variant="ghost" disabled={disabled} loading={busy === label} onClick={() => act(label, task)}>{text}</Button>;
   const show = (v: bigint) => `${amountText(v, d.decimals)} ${c.symbol}`;
 
+  const share = (part: bigint, whole: bigint) => (whole > 0n ? Number((part * 1000n) / whole) / 10 : 0);
+  const stakeShare = share(d.creatorStake, d.totalStaked);
+  const heldShare = share(d.creatorStake + d.creatorBalance, d.supply);
+
   return (
     <>
+      <Panel className={stakeShare > 50 || heldShare > 50 ? "!border-amber-300/60" : ""}>
+        <h3 className="mb-1 font-bold">Who can decide</h3>
+        <p className="text-sm">The creator holds {heldShare}% of total supply and {stakeShare}% of the stake.</p>
+        {(stakeShare > 50 || heldShare > 50) && <p className="mt-1 text-sm text-amber-200">One wallet can win every vote. Deposits cannot be taken back, so treat this treasury as controlled by the creator.</p>}
+      </Panel>
       <Panel>
         <h3 className="mb-1 flex items-center gap-2 font-bold"><Layers className="size-4 text-neon" />Staking</h3>
         <p className="mb-3 text-xs text-mute">Total staked {show(d.totalStaked)}. Yours {show(d.staked)}. Wallet {show(d.balance)}. Rewards: {d.ratePerDay ? `${show(d.ratePerDay)} per day, shared, until ${new Date(d.finish).toLocaleDateString("en-US", { dateStyle: "medium" })}` : "none active"}.</p>
@@ -77,11 +91,12 @@ function Manage({ community: c }: { community: Community }) {
           {button("unstake", "Unstake", () => send({ address: c.pool, abi: poolAbi, functionName: "unstake", args: [units(form.stake)] }), !d.staked)}
           {button("claim", `Claim ${show(d.earned)}`, () => send({ address: c.pool, abi: poolAbi, functionName: "claim" }), !d.earned)}
         </div>
-        <div className="mt-4 flex flex-wrap items-end gap-3 border-t border-line pt-3">
+        {address === c.creator && <div className="mt-4 flex flex-wrap items-end gap-3 border-t border-line pt-3">
           <Field label="Add rewards"><input inputMode="decimal" {...field("reward")} /></Field>
           <Field label="Over days"><input inputMode="numeric" {...field("days")} /></Field>
           {button("fund", "Fund rewards", async () => { const v = units(form.reward); await approve(c.token, c.pool, v); await send({ address: c.pool, abi: poolAbi, functionName: "fund", args: [v, BigInt(Math.max(1, Number(form.days) || 0)) * 86_400n] }); })}
-        </div>
+        </div>}
+        {address !== c.creator && <p className="mt-3 text-xs text-mute">Only the community creator can add rewards.</p>}
       </Panel>
       <Panel>
         <h3 className="mb-1 flex items-center gap-2 font-bold"><Landmark className="size-4 text-neon" />Treasury</h3>
@@ -93,7 +108,7 @@ function Manage({ community: c }: { community: Community }) {
       </Panel>
       <Panel>
         <h3 className="mb-1 flex items-center gap-2 font-bold"><Vote className="size-4 text-neon" />Governance</h3>
-        <p className="mb-3 text-xs text-mute">Proposing needs 1% of the stake. Voting lasts 1 day and needs 4% of total supply to take part. A passed proposal waits 1 day, then can be executed within 7 days.</p>
+        <p className="mb-3 text-xs text-mute">Proposing needs 1% of the stake. Voting lasts 3 days and needs 4% of total supply to take part. A passed proposal waits 3 days, then can be executed within 14 days. One execution may move at most 10% of a balance, at most once every 7 days.</p>
         <div className="grid gap-3 sm:grid-cols-[1fr_8rem_8rem]">
           <Field label="Send to"><input placeholder="0x..." {...field("to")} /></Field>
           <Field label="Amount"><input inputMode="decimal" {...field("amount")} /></Field>
@@ -137,7 +152,7 @@ export function Communities() {
     <div className="grid gap-4">
       <Panel>
         <h3 className="mb-1 font-bold">Communities</h3>
-        <p className="mb-3 text-xs text-mute">A community is a staking pool plus a treasury for one token. Anyone can create one for any token, so check the creator before you deposit. The contracts are not audited.</p>
+        <p className="mb-3 text-xs text-mute">Experimental and unaudited. A community is a staking pool plus a treasury for one token. Anyone can create one for any token, so check the creator before you deposit. The contracts are not audited.</p>
         <div className="flex flex-wrap items-end gap-3">
           <div className="min-w-0 flex-1"><Field label="Token address"><input className="field font-mono" placeholder="0x..." value={token} onChange={(e) => setToken(e.target.value)} /></Field></div>
           <Button loading={busy === "create"} onClick={() => run("create", async () => { const info = await tokenInfo(token.trim()); await send({ address: COMMUNITY_ADDRESS!, abi: factoryAbi, functionName: "create", args: [info.address] }); setToken(""); await load(); }, "Community created.")}>Create community</Button>

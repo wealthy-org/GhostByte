@@ -77,6 +77,26 @@ export function createStore(db: Database) {
       const rows = await db.query("select 1 from link_codes where code = $1 and wallet = $2 and expires > $3", [code, wallet.toLowerCase(), Date.now()]);
       return rows.length > 0;
     },
+    /** Remembers which chat sent /start with this code. */
+    async claimLinkCode(code: string, chatId: string) {
+      await migrate();
+      await db.query("update link_codes set chat_id = $2 where code = $1 and expires > $3", [code, chatId, Date.now()]);
+    },
+    async linkCodeChat(code: string, wallet: string): Promise<string | null> {
+      await migrate();
+      const [row] = await db.query<{ chat_id: string | null }>("select chat_id from link_codes where code = $1 and wallet = $2 and expires > $3", [code, wallet.toLowerCase(), Date.now()]);
+      return row?.chat_id ?? null;
+    },
+    async telegramOffset(): Promise<number> {
+      await migrate();
+      const [row] = await db.query<{ next_update: string }>("select next_update::text from telegram_offset where id = 1");
+      return Number(row?.next_update ?? 0);
+    },
+    async saveTelegramOffset(next: number) {
+      await migrate();
+      await db.query("insert into telegram_offset (id, next_update) values (1, $1) on conflict (id) do update set next_update = excluded.next_update", [next]);
+    },
+
     async link(wallet: string, chatId: string) {
       await migrate();
       await db.transaction([

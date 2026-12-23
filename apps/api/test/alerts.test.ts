@@ -30,7 +30,7 @@ beforeAll(async () => {
     const reply = (result: unknown) => new Response(JSON.stringify({ ok: true, result }));
     if (url.endsWith("/getMe")) return reply({ username: "test_bot" });
     if (url.endsWith("/getUpdates") && state.broken) return new Response("{}", { status: 409 });
-    if (url.endsWith("/getUpdates")) return reply(state.inbox.map((m) => ({ message: { ...m, chat: { id: 7, type: "private" } } })));
+    if (url.endsWith("/getUpdates")) return reply(state.inbox.map((m, i) => ({ update_id: i + 1, message: { ...m, chat: { id: 7, type: "private" } } })).filter((u) => u.update_id >= body.offset).slice(0, 100));
     state.sent.push(body.text);
     return reply({});
   });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { llmProvider, modelProviders } from "../src/llm";
+import { aiHealth, llmProvider, modelProviders } from "../src/llm";
 
 const reply = (content: string, status = 200) =>
   llmProvider({ id: "test", url: "https://model.invalid", key: "k", model: "m", request: (async () => new Response(JSON.stringify({ choices: [{ message: { content } }] }), { status })) as typeof fetch });
@@ -22,5 +22,25 @@ describe("model provider", () => {
   it("uses only providers that have a key, Gemini first", () => {
     expect(modelProviders({})).toEqual([]);
     expect(modelProviders({ GROQ_API_KEY: "b", GEMINI_API_KEY: "a" }).map((p) => p.id)).toEqual(["Google Gemini", "Groq"]);
+  });
+});
+
+describe("model fallback", () => {
+  it("tries the next variant on a rejected model and records why it failed", async () => {
+    const asked: string[] = [];
+    const provider = llmProvider({
+      id: "fallback", url: "https://model.invalid", key: "k", model: "old", fallbacks: [{ model: "new" }],
+      request: (async (_: string, init: RequestInit) => {
+        const { model } = JSON.parse(String(init.body));
+        asked.push(model);
+        return model === "new" ? new Response(JSON.stringify({ choices: [{ message: { content: "ready" } }] })) : new Response("{}", { status: 404 });
+      }) as unknown as typeof fetch,
+    });
+    await provider.ping!();
+    expect(asked).toEqual(["old", "new"]);
+    expect(aiHealth().fallback).toMatchObject({ ok: true, model: "new" });
+    const broken = llmProvider({ id: "broken", url: "u", key: "k", model: "m", request: (async () => new Response(JSON.stringify({ error: { message: "bad key=AIzaSECRET" } }), { status: 401 })) as typeof fetch });
+    await expect(broken.ping!()).rejects.toThrow("401");
+    expect(aiHealth().broken!.error).not.toContain("SECRET");
   });
 });

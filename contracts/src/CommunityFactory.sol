@@ -23,7 +23,7 @@ contract CommunityFactory {
 
     function create(address token) external returns (uint256 id) {
         if (token.code.length == 0 || IERC20(token).totalSupply() == 0) revert NotAToken();
-        StakingPool pool = new StakingPool(IERC20(token));
+        StakingPool pool = new StakingPool(IERC20(token), msg.sender);
         Treasury treasury = new Treasury(pool);
         id = _communities.length;
         _communities.push(Community(msg.sender, token, pool, treasury));

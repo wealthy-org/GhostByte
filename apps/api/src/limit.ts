@@ -13,7 +13,8 @@ function countLocally(key: string, windowMs: number) {
 
 /** Counts in the database when there is one, so serverless instances share the limit. */
 export const rateLimit = (limit = 20, windowMs = 60_000): MiddlewareHandler => async (c, next) => {
-  const ip = c.req.header("x-forwarded-for")?.split(",")[0].trim() ?? "local";
+  // Vercel sets these itself. Behind another host, make sure its proxy overwrites them.
+  const ip = c.req.header("x-real-ip") ?? c.req.header("x-forwarded-for")?.split(",")[0].trim() ?? "local";
   // Path parameters are left out, so changing an id does not give a fresh allowance.
   const [, , group, action = ""] = c.req.path.split("/");
   const key = `${ip}:${c.req.method}:${group}/${["scans", "tokens"].includes(group!) ? "" : action}`;

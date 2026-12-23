@@ -65,8 +65,8 @@ export function Lifecycle() {
   return (
     <section ref={ref} aria-label="Token lifecycle" className="relative h-[420vh]">
       <div className="sticky top-16 flex h-[calc(100svh-4rem)] flex-col overflow-hidden">
-        <AnimatePresence mode="popLayout">
-          <motion.p key={s.word} aria-hidden initial={{ x: "30%", opacity: 0 }} animate={{ x: 0, opacity: 1 }} exit={{ x: "-30%", opacity: 0 }} transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }} className="outline-text pointer-events-none absolute inset-x-0 top-1 text-center font-display text-[21vw] leading-none font-bold uppercase select-none lg:top-1/2 lg:-translate-y-1/2">{s.word}</motion.p>
+        <AnimatePresence mode="wait">
+          <motion.p key={s.word} aria-hidden initial={{ x: "30%", opacity: 0 }} animate={{ x: 0, opacity: 1 }} exit={{ x: "-30%", opacity: 0 }} transition={{ duration: 0.18 }} className="outline-text pointer-events-none absolute inset-x-0 top-1 text-center font-display text-[21vw] leading-none font-bold uppercase select-none lg:top-2 lg:text-[17vw]">{s.word}</motion.p>
         </AnimatePresence>
         <div className="relative mx-auto grid w-full max-w-6xl flex-1 content-center items-center gap-8 px-5 lg:grid-cols-2">
           <div className="relative mx-auto grid size-64 place-items-center sm:size-80 lg:order-2 lg:size-96">

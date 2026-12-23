@@ -2,6 +2,7 @@ import type { Store } from "@ghostbyte/db";
 import type { ScanReport } from "@ghostbyte/scanner/scan";
 import type { Snapshot } from "@ghostbyte/shared/types";
 import { detectChanges, snapshotOf } from "./detect";
+import { syncTelegram } from "./sync";
 import type { Telegram } from "./telegram";
 import type { Transfer } from "./transfers";
 
@@ -27,10 +28,10 @@ type Options = {
 /** One pass over the watchlists. Stops early to stay inside a serverless time limit. */
 export async function runAlerts({ store, telegram, scan, siteUrl, transfers, limit = 30, budgetMs = 20_000 }: Options) {
   const started = Date.now();
-  // Reading /stop must not block alerts. The messages are read again on the next pass.
+  // Reading /stop must not block alerts. Unread messages stay with Telegram for the next pass.
   let warning: string | undefined;
   try {
-    for (const m of await telegram.messages()) if (m.text === "/stop") await store.unlinkChat(m.chatId, m.sentAt);
+    await syncTelegram(store, telegram);
   } catch (error) {
     warning = publicReason(error);
     console.error("Could not process /stop messages:", (error as Error).message);

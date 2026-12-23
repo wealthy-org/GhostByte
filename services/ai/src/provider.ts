@@ -7,6 +7,8 @@ import type { DraftResult } from "./schema";
 export interface AiProvider {
   id: string;
   draft(description: string): Promise<DraftResult>;
+  /** A small real request, used to check that the model answers. */
+  ping?(): Promise<void>;
   explain(score: number, findings: Finding[]): Promise<string[]>;
 }
 

@@ -2,8 +2,9 @@
 import { AnimatePresence, motion } from "motion/react";
 import { ChevronLeft, ChevronRight, Radar as RadarIcon, RefreshCw, ScanSearch } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { TokenIcon } from "@/components/token-icon";
+import { useToast } from "@/components/toast";
 import { Button, Empty, PageHeader, Panel, api } from "@ghostbyte/ui/ui";
 import { short } from "@ghostbyte/shared/chain";
 import type { Launch } from "@ghostbyte/shared/types";
@@ -14,6 +15,7 @@ const volume = (weth: number | null) => (weth === null ? "Volume unavailable" : 
 const PAGE = 8;
 
 export default function RadarPage() {
+  const toast = useToast();
   const [tab, setTab] = useState<"network" | "launches">("network");
   const [rows, setRows] = useState<Row[] | null>(null);
   const [updated, setUpdated] = useState("");
@@ -22,20 +24,42 @@ export default function RadarPage() {
   const [age, setAge] = useState("all");
   const [status, setStatus] = useState("all");
   const [page, setPage] = useState(0);
+  const [next, setNext] = useState<string | number | null>(null);
+  const [more, setMore] = useState(false);
 
-  const load = useCallback(async () => {
-    setRows(null); setNote("");
-    try {
-      if (tab === "network") {
-        const d = await api<{ updatedAt: string; tokens: { address: string; name: string; symbol: string; holders: number; weth: number | null; volume: number | null }[] }>("/api/radar");
-        setRows(d.tokens.map((t) => ({ ...t, meta: `${t.holders.toLocaleString("en-US")} holders`, weth: t.weth }))); setUpdated(d.updatedAt);
-      } else {
-        const d = await api<{ updatedAt: string; factory: string | null; launches: (Launch & { weth: number | null; volume: number | null; logo?: string })[] }>("/api/launches");
-        if (!d.factory) setNote("No factory address is configured, so there are no factory events to show. See the README to deploy one.");
-        setRows(d.launches.map((l) => ({ address: l.token, name: l.name, symbol: l.symbol, time: l.time, confirmed: l.confirmed, meta: l.confirmed ? "Confirmed" : "Pending confirmations", weth: l.weth, volume: l.volume, logo: l.logo }))); setUpdated(d.updatedAt);
-      }
-    } catch (e) { setRows([]); setNote((e as Error).message); }
+  const fetchRows = useCallback(async (after: string | number | null) => {
+    if (tab === "network") {
+      const d = await api<{ updatedAt: string; next: string | null; tokens: { address: string; name: string; symbol: string; holders: number; weth: number | null; volume: number | null }[] }>(`/api/radar${after ? `?cursor=${after}` : ""}`);
+      return { updatedAt: d.updatedAt, next: d.next, note: "", rows: d.tokens.map((t): Row => ({ ...t, meta: `${t.holders.toLocaleString("en-US")} holders` })) };
+    }
+    const d = await api<{ updatedAt: string; next: number | null; factory: string | null; launches: (Launch & { weth: number | null; volume: number | null; logo?: string })[] }>(`/api/launches${after ? `?offset=${after}` : ""}`);
+    return {
+      updatedAt: d.updatedAt, next: d.next, note: d.factory ? "" : "No factory address is configured, so there are no factory events to show. See the README to deploy one.",
+      rows: d.launches.map((l): Row => ({ address: l.token, name: l.name, symbol: l.symbol, time: l.time, confirmed: l.confirmed, meta: l.confirmed ? "Confirmed" : "Pending confirmations", weth: l.weth, volume: l.volume, logo: l.logo })),
+    };
   }, [tab]);
+
+  // Answers that arrive after a tab change or refresh are dropped.
+  const run = useRef(0);
+  const load = useCallback(async () => {
+    const id = ++run.current;
+    setRows(null); setNote(""); setNext(null); setMore(false);
+    try {
+      const d = await fetchRows(null);
+      if (id !== run.current) return;
+      setRows(d.rows); setNext(d.next); setNote(d.note); setUpdated(d.updatedAt);
+    } catch (e) { if (id === run.current) { setRows([]); setNote((e as Error).message); } }
+  }, [fetchRows]);
+  const loadMore = async () => {
+    const id = run.current;
+    setMore(true);
+    try {
+      const d = await fetchRows(next);
+      if (id !== run.current) return;
+      setRows((old) => [...(old ?? []), ...d.rows.filter((r) => !old?.some((o) => o.address === r.address))]); setNext(d.next);
+    } catch (e) { toast((e as Error).message, "error"); }
+    if (id === run.current) setMore(false);
+  };
   useEffect(() => { setPage(0); load(); }, [load]);
 
   const shown = (rows ?? []).filter((r) => `${r.name} ${r.symbol} ${r.address}`.toLowerCase().includes(query.toLowerCase())).filter((r) => status === "all" || r.confirmed === undefined || r.confirmed === (status === "confirmed")).filter((r) => age === "all" || !r.time || Date.now() - Date.parse(r.time) < Number(age) * 3_600_000);
@@ -43,7 +67,7 @@ export default function RadarPage() {
 
   return (
     <>
-      <PageHeader icon={RadarIcon} title="Ghost Radar" text="Liquidity and 24 hour volume come from WETH pools on third-party testnet DEXs, mostly Synthra. A listing is not an endorsement." />
+      <PageHeader icon={RadarIcon} title="Ghost Radar" text="Liquidity and 24 hour volume come from WETH pools on third-party testnet DEXs, mostly Synthra. Tokens in the explorer index are third-party testnet tokens. A listing is not an endorsement." />
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <div className="flex border border-line p-1">{([["network", "Explorer index"], ["launches", "GHOSTBYTE launches"]] as const).map(([id, l]) => <button key={id} onClick={() => setTab(id)} className={`relative px-3 py-1.5 text-sm ${tab === id ? "text-ink" : "text-mute"}`}>{tab === id && <motion.span layoutId="radar-tab" className="cut-sm absolute inset-0 bg-neon" />}<span className="relative font-medium">{l}</span></button>)}</div>
         <input aria-label="Filter tokens" className="field !w-52" placeholder="Filter by name or address" value={query} onChange={(e) => { setQuery(e.target.value); setPage(0); }} />
@@ -65,6 +89,7 @@ export default function RadarPage() {
               </motion.div>
             ))}</AnimatePresence>}
           {shown.length > PAGE && <div className="mt-3 flex items-center justify-center gap-4 text-sm"><button aria-label="Previous page" disabled={!page} onClick={() => setPage(page - 1)} className="disabled:opacity-30"><ChevronLeft /></button>{page + 1} / {pages}<button aria-label="Next page" disabled={page >= pages - 1} onClick={() => setPage(page + 1)} className="disabled:opacity-30"><ChevronRight /></button></div>}
+          {next !== null && <div className="mt-3 text-center"><Button variant="ghost" loading={more} onClick={loadMore}>Load more tokens</Button></div>}
         </Panel>
         <Panel className="order-1 h-fit text-center md:order-2">
           <div aria-hidden className="relative mx-auto size-40 overflow-hidden rounded-full border border-neon/40">

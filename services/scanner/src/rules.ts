@@ -76,7 +76,7 @@ export function runRules(facts: Facts): { findings: Finding[]; score: number } {
   return { findings, score: Math.min(100, findings.reduce((sum, f) => sum + f.weight, 0)) };
 }
 
-export const riskLabel = (score: number) => (score >= 60 ? "High risk signals" : score >= 25 ? "Review required" : "Few risk signals");
+export const riskLabel = (score: number) => (score >= 60 ? "High risk signals" : score >= 25 ? "Review required" : score > 0 ? "Few risk signals" : "No known patterns found");
 
 export function explain(score: number, findings: Finding[]): string[] {
   const flagged = findings.filter((f) => f.status === "flag").sort((a, b) => b.weight - a.weight);
