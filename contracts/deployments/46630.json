@@ -3,5 +3,6 @@
   "tokenFactory": "0xC7682B41cD10355D54394934130C650417294E17",
   "deployBlock": 167879335,
   "vestingVault": "0x8925caad31c3a1ef66e41b7988a1d2b43bb382e9",
-  "logoRegistry": "0x879749bc2d2659fcec40bdd68ac2a97013e0fbe7"
+  "logoRegistry": "0x879749bc2d2659fcec40bdd68ac2a97013e0fbe7",
+  "communityFactory": "0x1f5e66fd1842c687e6aae0302fda0051a1942f14"
 }
