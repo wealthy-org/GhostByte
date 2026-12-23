@@ -43,4 +43,17 @@ describe("model fallback", () => {
     await expect(broken.ping!()).rejects.toThrow("401");
     expect(aiHealth().broken!.error).not.toContain("SECRET");
   });
+
+  it("moves to the next variant when a model times out", async () => {
+    let calls = 0;
+    const provider = llmProvider({
+      id: "slow", url: "https://model.invalid", key: "k", model: "slow", fallbacks: [{ model: "quick" }],
+      request: (async () => {
+        if (++calls === 1) throw new DOMException("The operation was aborted due to timeout", "TimeoutError");
+        return new Response(JSON.stringify({ choices: [{ message: { content: "ready" } }] }));
+      }) as typeof fetch,
+    });
+    await provider.ping!();
+    expect(aiHealth().slow).toMatchObject({ ok: true, model: "quick" });
+  });
 });

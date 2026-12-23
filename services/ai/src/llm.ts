@@ -49,7 +49,9 @@ export function llmProvider({ id, url, key, model, extra, fallbacks = [], reques
         return content;
       } catch (error) {
         const status = (error as { status?: number }).status;
-        if (i + 1 < variants.length && [0, 400, 404, 429, 500, 503].includes(status ?? -1) && Date.now() < deadline) continue;
+        // A model that is too slow is as unusable as one that is down.
+        const retryable = (error as Error).name === "TimeoutError" || [0, 400, 404, 429, 500, 503].includes(status ?? -1);
+        if (i + 1 < variants.length && retryable && Date.now() < deadline) continue;
         health.set(id, { ok: false, at: new Date().toISOString(), error: redact((error as Error).message) });
         throw error;
       }
