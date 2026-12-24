@@ -26,11 +26,11 @@ test("launch a token, see it on the dashboard and scan it", async ({ page }) => 
   await page.getByLabel(/^Token name/).fill("End To End");
   await page.getByLabel(/^Symbol/).fill("E2E");
   await page.getByLabel(/^Total supply/).fill("1000");
-  await page.getByRole("button", { name: "Validate and simulate" }).click();
+  await page.getByRole("button", { name: "Check and continue" }).click();
   await page.getByRole("button", { name: "Continue" }).click();
-  await expect(page.getByText("Factory 0x5FbD")).toBeVisible();
+  await expect(page.getByText("GHOSTBYTE contract 0x5FbD")).toBeVisible();
   await page.getByRole("checkbox").check();
-  await page.getByRole("button", { name: "Deploy token" }).click();
+  await page.getByRole("button", { name: "Create token" }).click();
   await expect(page.getByRole("heading", { name: "End To End (E2E) is live on testnet" })).toBeVisible();
 
   // Client-side navigation keeps the connected wallet.
@@ -54,10 +54,10 @@ test("lock tokens in vesting, then stake in a new community", async ({ page }) =
   await page.getByLabel(/^Token name/).fill("Vest Me");
   await page.getByLabel(/^Symbol/).fill("VEST");
   await page.getByLabel(/^Total supply/).fill("1000");
-  await page.getByRole("button", { name: "Validate and simulate" }).click();
+  await page.getByRole("button", { name: "Check and continue" }).click();
   await page.getByRole("button", { name: "Continue" }).click();
   await page.getByRole("checkbox").check();
-  await page.getByRole("button", { name: "Deploy token" }).click();
+  await page.getByRole("button", { name: "Create token" }).click();
   const token = (await page.getByText(/^0x[0-9a-fA-F]{40}$/).textContent())!;
 
   await page.getByRole("link", { name: "Blocks" }).first().click();
@@ -86,11 +86,11 @@ test("lock tokens in vesting, then stake in a new community", async ({ page }) =
   await other.getByRole("button", { name: "Share" }).click();
   await other.getByRole("link", { name: "Open page" }).click();
   await expect(other.getByRole("button", { name: "Share" })).toBeVisible();
-  await expect(other.getByText(/Saved report, exactly as scanned/)).toBeVisible();
+  await expect(other.getByText(/Saved result, as it was/)).toBeVisible();
   expect((await other.request.get(`/card${new URL(other.url()).pathname}`)).headers()["content-type"]).toBe("image/png");
   await other.close();
 
-  await page.getByRole("button", { name: "Staking and governance" }).click();
+  await page.getByRole("button", { name: "Staking and voting" }).click();
   await page.getByLabel("Token address").fill(token);
   await page.getByRole("button", { name: "Create community" }).click();
   await page.getByRole("button", { name: /^VEST/ }).click();

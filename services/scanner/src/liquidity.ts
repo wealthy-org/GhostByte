@@ -60,7 +60,7 @@ export async function readLiquidity(
 
     return tokens.map((t) => {
       const address = getAddress(t.address);
-      if (address === SYNTHRA_WETH || address === CANONICAL_WETH) return { available: false, reason: "This token is WETH, the quote asset." };
+      if (address === SYNTHRA_WETH || address === CANONICAL_WETH) return { available: false, reason: "This token is WETH, which others are priced in." };
       const own = pools.flatMap((p, i) => p.token !== address ? [] : [{
         address: p.pool, venue: p.venue.name, kind: p.venue.kind, fee: p.fee, quote: p.quote,
         weth: formatUnits(balances[i * 2]!, 18), token: formatUnits(balances[i * 2 + 1]!, t.decimals ?? 18),
@@ -68,6 +68,6 @@ export async function readLiquidity(
       return { available: true, source: SOURCE, weth: own.reduce((sum, p) => sum + Number(p.weth), 0), pools: own };
     });
   } catch {
-    return tokens.map(() => ({ available: false, reason: "The DEXs could not be read at this block." }));
+    return tokens.map(() => ({ available: false, reason: "The exchanges could not be checked." }));
   }
 }

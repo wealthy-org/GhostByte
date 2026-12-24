@@ -49,7 +49,7 @@ describe("volume", () => {
 describe("source review", () => {
   it("lists restricted functions and ignores comments and strings", () => {
     const notes = reviewSource([{ path: "T.sol", code: `// tx.origin\ncontract T { string s = "selfdestruct("; function mint(uint a) external onlyOwner { x.delegatecall(""); } }` }]);
-    expect(notes.map((n) => n.title)).toEqual(["1 restricted function(s)", "Uses delegatecall"]);
+    expect(notes.map((n) => n.title)).toEqual(["1 action(s) only certain wallets can use", "Runs code from elsewhere"]);
     expect(notes[0]!.detail).toBe("mint (onlyOwner)");
   });
 });

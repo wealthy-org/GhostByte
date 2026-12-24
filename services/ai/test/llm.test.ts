@@ -12,8 +12,8 @@ describe("model provider", () => {
   it("keeps the score line and warning from the rules", async () => {
     const out = await reply("First point.\n\nSecond point.").explain(0, []);
     expect(out).toHaveLength(4);
-    expect(out[0]).toContain("score of 0");
-    expect(out.at(-1)).toContain("not an audit");
+    expect(out[0]).toContain("Risk score: 0 out of 100");
+    expect(out.at(-1)).toContain("not a professional audit");
   });
   it("rejects safety claims and failed requests", async () => {
     await expect(reply("This token is completely safe.").explain(0, [])).rejects.toThrow("safety claim");

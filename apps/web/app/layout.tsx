@@ -10,7 +10,7 @@ import { Providers } from "@/components/providers";
 import { SITE_URL } from "@/components/site";
 
 const title = "GHOSTBYTE | Launch and analyze tokens";
-const description = "Non-custodial token launch and on-chain risk analysis on Robinhood Chain Testnet.";
+const description = "Create tokens and check them for warning signs on Robinhood Chain Testnet.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

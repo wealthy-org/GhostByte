@@ -18,7 +18,7 @@ async function cardData(kind: string, id: string): Promise<Card | null> {
     const { token, score, warnings, blockNumber } = t.report;
     return {
       kicker: "Live on Robinhood Chain Testnet", title: `${token.name ?? "Unnamed"} (${token.symbol ?? "-"})`, symbol: token.symbol ?? "?", logo: t.logo,
-      lines: [`Supply ${supplyText(token.totalSupply, token.decimals)}`, `Contract ${short(t.address, 6)}`, `Risk rules ${score}/100 at block ${blockNumber}`],
+      lines: [`Supply ${supplyText(token.totalSupply, token.decimals)}`, `Address ${short(t.address, 6)}`, `Risk score ${score}/100 at block ${blockNumber}`],
       warnings, footer: "Testnet. Not an audit. Do your own research.",
     };
   }
@@ -29,7 +29,7 @@ async function cardData(kind: string, id: string): Promise<Card | null> {
     const unlocked = percent(l.released + l.claimable, l.total);
     const whole = (l.supply / 10n ** BigInt(l.decimals)).toLocaleString("en-US");
     return {
-      kicker: `${l.name} (${l.symbol}). Verifiable on-chain`,
+      kicker: `${l.name} (${l.symbol}). Anyone can check it on the blockchain`,
       title: kind === "lock" ? `\u{1F512} ${amount(l.total, l.decimals)} ${l.symbol} locked` : `Released ${amount(l.released, l.decimals)} ${l.symbol}`,
       symbol: l.symbol, logo: await tokenLogo(l.token),
       lines: [
@@ -37,7 +37,7 @@ async function cardData(kind: string, id: string): Promise<Card | null> {
         l.unlockStart > l.start ? `Cliff until ${day(l.unlockStart)}, fully unlocked ${day(l.end)}` : `Unlocks gradually until ${day(l.end)}`,
         `Token ${short(l.token)} · Recipient ${short(l.beneficiary)}`,
       ],
-      footer: "Testnet · unaudited contract",
+      footer: "Testnet · not professionally audited",
     };
   }
   if (kind === "report") {
@@ -46,9 +46,9 @@ async function cardData(kind: string, id: string): Promise<Card | null> {
     const missing = r.findings.filter((f) => f.status === "unavailable").length;
     const count = r.warnings?.length ?? 0;
     return {
-      kicker: `Rule-based scan at block ${r.blockNumber}, ${day(Date.parse(r.blockTime))}`,
+      kicker: `Automatic check at block ${r.blockNumber}, ${day(Date.parse(r.blockTime))}`,
       title: `${r.token.name ?? "Unnamed"} (${r.token.symbol ?? "-"})`, symbol: r.token.symbol ?? "?",
-      lines: [`${riskLabel(r.score)} · ${r.score}/100 · ${count} warning${count === 1 ? "" : "s"}${missing ? ` · ${missing} without data` : ""}`, `Contract ${short(r.address, 6)}`],
+      lines: [`${riskLabel(r.score)} · ${r.score}/100 · ${count} warning${count === 1 ? "" : "s"}${missing ? ` · ${missing} without data` : ""}`, `Address ${short(r.address, 6)}`],
       warnings: r.warnings, footer: "Not an audit. Do your own research.",
     };
   }

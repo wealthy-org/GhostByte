@@ -22,8 +22,12 @@ export const errorText = (e: unknown) => {
   if (err?.code === 4001 || /rejected|denied/i.test(err?.shortMessage ?? err?.message ?? "")) return "Request rejected in your wallet.";
   const text = `${err?.shortMessage ?? ""} ${err?.message ?? ""}`;
   if (/less than block base fee|fee cap|underpriced/i.test(text)) return "The network fee changed while sending. Please try again.";
-  if (/insufficient funds/i.test(text)) return "Not enough testnet ETH for gas. Use the faucet, then try again.";
-  return err?.shortMessage ?? err?.message ?? "Something went wrong.";
+  if (/insufficient funds/i.test(text)) return "Not enough testnet ETH to pay the network fee. Get free testnet ETH (link in the menu), then try again.";
+  if (/revert/i.test(text)) return "The network rejected this action. Check the amounts and whether it is allowed right now.";
+  if (/timed out|timeout/i.test(text)) return "The network is slow to answer. Your transaction may still go through, so check your wallet before trying again.";
+  if (/fetch|network|HTTP request/i.test(text)) return "Could not reach the network. Check your connection and try again.";
+  // Our own messages are plain sentences. Library errors are not, so they are replaced.
+  return err?.shortMessage === undefined && err?.code === undefined && err?.message ? err.message : "Something went wrong. Try again.";
 };
 
 export function WalletProvider({ children }: { children: React.ReactNode }) {
@@ -100,7 +104,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
           <motion.div className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4 backdrop-blur-sm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setModal(false)} onKeyDown={(e) => e.key === "Escape" && setModal(false)}>
             <motion.div role="dialog" aria-modal="true" aria-label="Connect wallet" className="panel cut w-full max-w-sm p-6" initial={{ scale: 0.92, y: 20 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.95, y: 10 }} onClick={(e) => e.stopPropagation()}>
               <div className="mb-1 flex items-center justify-between"><h2 className="text-xl font-bold">Connect wallet</h2><button autoFocus aria-label="Close" onClick={() => setModal(false)} className="p-1 text-mute hover:text-white"><X className="size-5" /></button></div>
-              <p className="mb-5 text-sm text-mute">Non-custodial. GHOSTBYTE never asks for your private key or seed phrase.</p>
+              <p className="mb-5 text-sm text-mute">Your money stays in your wallet. GHOSTBYTE never asks for your private key or recovery words.</p>
               <div className="space-y-2">
                 {wallets.map((w) => (
                   <button key={w.info.uuid} onClick={() => connect(w.provider)} className="flex w-full items-center gap-3 border border-line p-3 text-left transition hover:translate-x-1 hover:border-neon">

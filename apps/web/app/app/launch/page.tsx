@@ -14,7 +14,7 @@ import { EXPLORER, FACTORY_ADDRESS, LOGOS_ADDRESS, feeCeiling, short } from "@gh
 import { runRules } from "@ghostbyte/scanner/rules";
 import { emptyDraft, validateDraft, type TokenDraft } from "@ghostbyte/shared/schema";
 
-const STEPS = ["Describe", "Configure", "Review", "Deploy"];
+const STEPS = ["Describe", "Details", "Check", "Create"];
 type Estimate = { gas: string; costEth: string; blockNumber: string };
 
 // Run the same rules on the exact code this wizard deploys.
@@ -45,7 +45,7 @@ export default function Launch() {
     setBusy("draft");
     try {
       const result = await api<{ draft: TokenDraft; notes: string[]; provider: string }>("/api/ai/draft", { description: prompt });
-      setDraft(result.draft); setNotes([...result.notes, result.provider === "rules" ? "Drafted with fixed rules. Check every field." : `Drafted by ${result.provider}. Check every field.`]); setEstimate(null); setAgreed(false); go(1);
+      setDraft(result.draft); setNotes([...result.notes, result.provider === "rules" ? "Filled in by simple built-in logic (not AI). Check every field." : `Drafted by ${result.provider}. Check every field.`]); setEstimate(null); setAgreed(false); go(1);
     } catch (e) { toast(errorText(e), "error"); }
     setBusy("");
   };
@@ -63,13 +63,13 @@ export default function Launch() {
     const clients = wallet.clients();
     if (!clients) throw new Error("Reconnect your wallet, then check the transaction again.");
     const receipt = await clients.reader.waitForTransactionReceipt({ hash, timeout: 120_000 });
-    if (receipt.status !== "success") { setPending(null); throw new Error("The transaction reverted on-chain. No token was created."); }
+    if (receipt.status !== "success") { setPending(null); throw new Error("The network rejected the transaction, so no token was created. Try again."); }
     const token = FACTORY_ADDRESS
       ? parseEventLogs({ abi: tokenFactory.abi, logs: receipt.logs, eventName: "TokenLaunched" })[0].args.token
       : getAddress(receipt.contractAddress!);
     setDone({ token, hash }); setPending(null);
     setHistory((list) => [{ token, name: draft.name, symbol: draft.symbol, txHash: hash, wallet: wallet.address!, time: new Date().toISOString() }, ...list]);
-    track("launch"); toast("Token deployed on testnet.", "success");
+    track("launch"); toast("Your token is created on testnet.", "success");
   };
 
   const deploy = async () => {
@@ -81,7 +81,7 @@ export default function Launch() {
       const supply = BigInt(draft.supply) * 10n ** 18n;
       const account = wallet.address!;
       const { wallet: signer, reader } = clients;
-      if ((await reader.getChainId()) !== 46630) throw new Error("Wrong network. Switch to Robinhood Chain Testnet.");
+      if ((await reader.getChainId()) !== 46630) throw new Error("Your wallet is on the wrong network. Switch to Robinhood Chain Testnet.");
       let hash: Hex;
       if (FACTORY_ADDRESS) {
         const { request } = await reader.simulateContract({ account, address: FACTORY_ADDRESS, abi: tokenFactory.abi, functionName: "launch", args: [draft.name, draft.symbol, supply, draft.metadataURI] });
@@ -102,7 +102,7 @@ export default function Launch() {
 
   return (
     <>
-      <PageHeader icon={Rocket} title="Ghost Launch" text="Fixed-supply ERC-20 with 18 decimals. No mint, no tax, no owner. The full supply goes to your wallet." />
+      <PageHeader icon={Rocket} title="Ghost Launch" text="Create a token with a fixed total supply. No new tokens can be made later, there is no fee on transfers, and nobody controls it. All tokens go to your wallet." />
       <ol className="mb-6 flex gap-2">
         {STEPS.map((s, i) => (
           <li key={s} className="flex-1">
@@ -133,7 +133,7 @@ export default function Launch() {
               ) : step === 0 ? (
                 <div className="space-y-4">
                   <h2 className="flex items-center gap-2 text-lg font-bold"><WandSparkles className="size-5 text-neon" />Launch Assistant</h2>
-                  <p className="text-sm text-mute">Describe the token in one sentence. The assistant drafts the fields with an AI model when one is set up, otherwise with fixed rules. You can edit all of them. Do not type personal or secret information.</p>
+                  <p className="text-sm text-mute">Describe the token in one sentence. The assistant drafts the fields with AI, or with simple built-in logic if AI is unavailable. You can edit all of them. Do not type personal or secret information.</p>
                   <textarea aria-label="Token description" rows={4} maxLength={600} className="field resize-none" placeholder="A token called Night Owl, symbol OWL, with 5 million supply" value={prompt} onChange={(e) => setPrompt(e.target.value)} />
                   <div className="flex flex-wrap gap-3"><Button disabled={!prompt.trim()} loading={busy === "draft"} onClick={assist}><WandSparkles className="size-4" />Draft my token</Button><Button variant="ghost" onClick={() => go(1)}>Fill in manually</Button></div>
                 </div>
@@ -149,32 +149,32 @@ export default function Launch() {
                     <summary className="cursor-pointer text-sm text-mute">Advanced options</summary>
                     <div className="mt-3"><Field label="Project info link (optional)" error={show("metadataURI")} hint="A link to a file with your token's description, website and socials (ipfs:// or https://). Leave it empty if you do not have one. It cannot be changed after deploy."><input className="field" value={draft.metadataURI} onChange={(e) => update("metadataURI", e.target.value.trim())} placeholder="Leave empty" /></Field></div>
                   </details>
-                  <label className="flex cursor-pointer items-center gap-3 border border-dashed border-line p-3 text-sm text-mute transition hover:border-neon"><ImagePlus className="size-5 text-neon" />{LOGOS_ADDRESS ? "Token logo (PNG or JPG). You can store it on-chain after deploying." : "Token logo preview (PNG or JPG, stays in your browser)"}
+                  <label className="flex cursor-pointer items-center gap-3 border border-dashed border-line p-3 text-sm text-mute transition hover:border-neon"><ImagePlus className="size-5 text-neon" />{LOGOS_ADDRESS ? "Token logo (PNG or JPG). You can save it on the blockchain after creating the token." : "Token logo preview (PNG or JPG, stays in your browser)"}
                     <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; if (!f) return; if (f.size > 1_000_000) return toast("Choose an image under 1 MB.", "error"); const r = new FileReader(); r.onload = () => setImage(String(r.result)); r.readAsDataURL(f); }} />
                   </label>
-                  <div className="flex justify-between gap-3"><Button variant="ghost" onClick={() => go(0)}><ArrowLeft className="size-4" />Back</Button><Button onClick={validate}>Validate and simulate<ArrowRight className="size-4" /></Button></div>
+                  <div className="flex justify-between gap-3"><Button variant="ghost" onClick={() => go(0)}><ArrowLeft className="size-4" />Back</Button><Button onClick={validate}>Check and continue<ArrowRight className="size-4" /></Button></div>
                 </div>
               ) : step === 2 ? (
                 <div className="space-y-4">
-                  <h2 className="text-lg font-bold">Simulation</h2>
+                  <h2 className="text-lg font-bold">Cost estimate</h2>
                   {busy === "estimate" ? <div className="skeleton h-16" /> : estimate ? (
-                    <dl className="grid grid-cols-3 gap-3 text-sm">{[["Gas units", Number(estimate.gas).toLocaleString("en-US")], ["Est. cost (ETH)", Number(estimate.costEth).toFixed(7)], ["At block", estimate.blockNumber]].map(([k, v]) => <div key={k} className="border border-line p-3"><dt className="text-xs text-mute">{k}</dt><dd className="font-mono break-all">{v}</dd></div>)}</dl>
-                  ) : <p className="text-sm text-amber-200">Gas estimate unavailable. Your wallet will still show the fee before you sign. <button className="underline" onClick={validate}>Retry</button></p>}
-                  <h2 className="text-lg font-bold">Security review</h2>
-                  <p className="text-xs text-mute">Rules run on the compiled token code. Rule score: {review.score}/100. This is not an audit.</p>
-                  <ul className="grid gap-1.5 sm:grid-cols-2">{review.findings.filter((f) => f.status === "pass" && f.id !== "erc20").map((f, i) => <motion.li key={f.id} initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.07 }} className="flex items-center gap-2 text-sm"><CircleCheck className="size-4 shrink-0 text-neon" />No flag: {f.title}</motion.li>)}</ul>
+                    <dl className="grid grid-cols-3 gap-3 text-sm">{[["Work needed (gas)", Number(estimate.gas).toLocaleString("en-US")], ["Network fee (ETH)", Number(estimate.costEth).toFixed(7)], ["Checked at block", estimate.blockNumber]].map(([k, v]) => <div key={k} className="border border-line p-3"><dt className="text-xs text-mute">{k}</dt><dd className="font-mono break-all">{v}</dd></div>)}</dl>
+                  ) : <p className="text-sm text-amber-200">We could not estimate the fee. Your wallet will still show it before you confirm. <button className="underline" onClick={validate}>Retry</button></p>}
+                  <h2 className="text-lg font-bold">Safety check</h2>
+                  <p className="text-xs text-mute">Automatic check of the token code. Risk score: {review.score} out of 100 (lower is better). This is not a professional audit.</p>
+                  <ul className="grid gap-1.5 sm:grid-cols-2">{review.findings.filter((f) => f.status === "pass" && f.id !== "erc20").map((f, i) => <motion.li key={f.id} initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.07 }} className="flex items-center gap-2 text-sm"><CircleCheck className="size-4 shrink-0 text-neon" />Not found: {f.title}</motion.li>)}</ul>
                   <div className="flex justify-between gap-3"><Button variant="ghost" onClick={() => go(1)}><ArrowLeft className="size-4" />Edit</Button><Button onClick={() => go(3)}>Continue<ArrowRight className="size-4" /></Button></div>
                 </div>
               ) : (
                 <div className="space-y-4">
-                  <h2 className="text-lg font-bold">Confirm and deploy</h2>
-                  <dl className="divide-y divide-line text-sm">{[["Name", draft.name], ["Symbol", draft.symbol], ["Supply", supplyText], ["Recipient", wallet.address ? short(wallet.address, 6) : "Connect a wallet"], ["Method", FACTORY_ADDRESS ? `Factory ${short(FACTORY_ADDRESS)}` : "Direct deployment (factory not configured)"], ["Network", "Robinhood Chain Testnet (46630)"]].map(([k, v]) => <div key={k} className="flex justify-between gap-4 py-2"><dt className="text-mute">{k}</dt><dd className="min-w-0 text-right font-mono break-words">{v}</dd></div>)}</dl>
-                  <label className="flex gap-3 text-sm"><input type="checkbox" className="mt-1 accent-[#03fadb]" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />I checked these details. Deployment is permanent and costs testnet gas.</label>
-                  {pending && <p className="text-xs break-all text-mute">Submitted: <a className="underline" href={`${EXPLORER}/tx/${pending}`} target="_blank" rel="noreferrer">{pending}</a></p>}
+                  <h2 className="text-lg font-bold">Confirm and create</h2>
+                  <dl className="divide-y divide-line text-sm">{[["Name", draft.name], ["Symbol", draft.symbol], ["Supply", supplyText], ["Recipient", wallet.address ? short(wallet.address, 6) : "Connect a wallet"], ["Created by", FACTORY_ADDRESS ? `GHOSTBYTE contract ${short(FACTORY_ADDRESS)}` : "Your wallet, directly"], ["Network", "Robinhood Chain Testnet"]].map(([k, v]) => <div key={k} className="flex justify-between gap-4 py-2"><dt className="text-mute">{k}</dt><dd className="min-w-0 text-right font-mono break-words">{v}</dd></div>)}</dl>
+                  <label className="flex gap-3 text-sm"><input type="checkbox" className="mt-1 accent-[#03fadb]" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />I checked these details. This cannot be undone, and it costs a small fee in testnet ETH.</label>
+                  {pending && <p className="text-xs break-all text-mute">Sent, waiting for the network: <a className="underline" href={`${EXPLORER}/tx/${pending}`} target="_blank" rel="noreferrer">{pending}</a></p>}
                   <div className="flex justify-between gap-3">
                     <Button variant="ghost" disabled={!!busy || !!pending} onClick={() => go(2)}><ArrowLeft className="size-4" />Back</Button>
                     {pending ? <Button loading={busy === "confirm"} onClick={recheck}>{busy ? "Waiting for confirmation" : "Check transaction"}</Button>
-                      : <Button disabled={!!wallet.address && !wallet.wrongChain && !agreed} loading={busy === "sign"} onClick={deploy}>{!wallet.address ? "Connect wallet" : wallet.wrongChain ? "Switch network" : busy ? "Confirm in wallet" : "Deploy token"}</Button>}
+                      : <Button disabled={!!wallet.address && !wallet.wrongChain && !agreed} loading={busy === "sign"} onClick={deploy}>{!wallet.address ? "Connect wallet" : wallet.wrongChain ? "Switch network" : busy ? "Confirm in wallet" : "Create token"}</Button>}
                   </div>
                 </div>
               )}

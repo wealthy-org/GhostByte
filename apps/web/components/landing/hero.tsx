@@ -38,19 +38,19 @@ export function Hero() {
           <form className="cut group mt-7 flex items-center gap-2 bg-line p-px focus-within:bg-neon" onSubmit={(e) => { e.preventDefault(); if (address.trim()) router.push(`/app/scanner?address=${encodeURIComponent(address.trim())}`); }}>
             <div className="cut flex w-full items-center gap-3 bg-ink py-1.5 pr-1.5 pl-4">
               <span aria-hidden className="font-mono text-neon">&gt;</span>
-              <input value={address} onChange={(e) => setAddress(e.target.value)} aria-label="Token contract address" placeholder="Paste a contract address" className="min-w-0 flex-1 bg-transparent py-2 font-mono text-sm outline-none placeholder:text-mute/60" />
+              <input value={address} onChange={(e) => setAddress(e.target.value)} aria-label="Token contract address" placeholder="Paste a token address" className="min-w-0 flex-1 bg-transparent py-2 font-mono text-sm outline-none placeholder:text-mute/60" />
               <Button type="submit" disabled={!address.trim()}><ScanSearch className="size-4" />Scan</Button>
             </div>
           </form>
           <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-mute">
-            Try a third-party faucet token
+            Try an example token
             {SAMPLES.map(([symbol, a], i) => (
               <motion.span key={symbol} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.6 + i * 0.1 }}>
                 <Link href={`/app/scanner?address=${a}`} className="flex items-center gap-2 rounded-full border border-line bg-ink/70 py-1 pr-3 pl-1 transition hover:-translate-y-0.5 hover:border-neon hover:text-white"><span className="-m-1.5 scale-[.6]"><TokenIcon address={a} /></span>{symbol}</Link>
               </motion.span>
             ))}
           </div>
-          <Link href="/app/launch" className="group mt-7 inline-flex items-center gap-2 text-sm font-semibold hover:text-neon"><Rocket className="size-4 text-neon transition-transform group-hover:-translate-y-1 group-hover:translate-x-1" />Launch a fixed-supply token<ArrowRight className="size-4 transition-transform group-hover:translate-x-2" /></Link>
+          <Link href="/app/launch" className="group mt-7 inline-flex items-center gap-2 text-sm font-semibold hover:text-neon"><Rocket className="size-4 text-neon transition-transform group-hover:-translate-y-1 group-hover:translate-x-1" />Create your own token<ArrowRight className="size-4 transition-transform group-hover:translate-x-2" /></Link>
         </div>
       </motion.div>
     </section>

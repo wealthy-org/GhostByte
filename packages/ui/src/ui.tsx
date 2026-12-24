@@ -76,7 +76,7 @@ export async function api<T>(url: string, body?: unknown): Promise<T> {
   const res = await fetch(url, body
     ? { method: "POST", headers: { "content-type": "application/json", ...sessionHeader(url) }, body: JSON.stringify(body) }
     : { cache: "no-store", headers: sessionHeader(url) });
-  const data = await res.json().catch(() => ({ error: "Unexpected server response." }));
-  if (!res.ok) throw new Error(data.error ?? "Request failed.");
+  const data = await res.json().catch(() => ({ error: "Something went wrong. Try again." }));
+  if (!res.ok) throw new Error(data.error ?? "Something went wrong. Try again.");
   return data as T;
 }

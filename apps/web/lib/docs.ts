@@ -2,7 +2,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 export const DOCS = [
-  { slug: "getting-started", title: "Getting started" },
+  { slug: "user-guide", title: "User guide" },
+  { slug: "getting-started", title: "For developers: setup" },
   { slug: "architecture", title: "Architecture" },
   { slug: "specs", title: "Module specs" },
   { slug: "risk-methodology", title: "Risk methodology" },

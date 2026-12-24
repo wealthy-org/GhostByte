@@ -1,7 +1,7 @@
 import type { ScanReport } from "@ghostbyte/scanner/scan";
 import type { Alert, Snapshot } from "@ghostbyte/shared/types";
 
-const FIELDS = [["owner", "Owner changed"], ["supply", "Total supply changed"], ["codeHash", "Contract code changed"], ["paused", "Pause state changed"], ["score", "Risk score changed"]] as const;
+const FIELDS = [["owner", "Owner changed"], ["supply", "Total supply changed"], ["codeHash", "Token code changed"], ["paused", "Paused or resumed"], ["score", "Risk score changed"]] as const;
 
 export const snapshotOf = (r: ScanReport): Snapshot => ({ owner: r.owner, supply: r.token.totalSupply, codeHash: r.codeHash, paused: r.paused, score: r.score, block: r.blockNumber });
 

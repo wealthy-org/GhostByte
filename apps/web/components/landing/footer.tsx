@@ -21,7 +21,7 @@ export function Footer() {
       <div className="mx-auto grid max-w-6xl gap-10 px-5 py-16 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr_1fr_1.2fr]">
         <div>
           <Wordmark />
-          <p className="mt-4 max-w-xs text-sm text-mute">Non-custodial token launch and on-chain risk analysis.</p>
+          <p className="mt-4 max-w-xs text-sm text-mute">Create tokens and check them for warning signs.</p>
           <p className="mt-4 inline-flex items-center gap-2 border border-line px-3 py-1.5 text-xs"><RobinhoodLogo size={16} />Testnet only</p>
         </div>
         {COLUMNS.map((c) => <nav key={c.title} aria-label={c.title}><h3 className="mb-4 font-bold">{c.title}</h3><ul className="space-y-2.5">{c.items.map((m) => <li key={m.href}><Link href={m.href} className={link}>{m.label}</Link></li>)}</ul></nav>)}
@@ -33,7 +33,7 @@ export function Footer() {
       </div>
       <div className="border-t border-line">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-5 text-xs text-mute">
-          <p>2026 GHOSTBYTE. Pre-launch and unaudited. Nothing here is financial advice.</p>
+          <p>2026 GHOSTBYTE. Early version, not professionally audited. Nothing here is financial advice.</p>
           <p className="flex gap-4"><Link href="/privacy" className="hover:text-neon">Privacy</Link><Link href="/terms" className="hover:text-neon">Terms</Link></p>
           <button onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} className="group flex items-center gap-2 hover:text-neon">Back to top<ArrowUp className="size-4 transition-transform group-hover:-translate-y-1" /></button>
         </div>

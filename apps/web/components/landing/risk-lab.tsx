@@ -23,7 +23,7 @@ export function RiskLab() {
   return (
     <section className="mx-auto max-w-6xl px-5 py-28">
       <h2 className="max-w-3xl text-4xl font-bold sm:text-6xl">Build a bad token. <span className="text-mute">Watch the score react.</span></h2>
-      <p className="mt-4 max-w-xl text-mute">Switch on powers a contract could hide. The weights are the ones the scanner really uses.</p>
+      <p className="mt-4 max-w-xl text-mute">Switch on powers a token could hide. The points are the ones the scanner really uses.</p>
       <div className="mt-12 grid gap-10 lg:grid-cols-[1fr_22rem]">
         <ul className="order-2 grid content-start gap-2 sm:grid-cols-2 lg:order-1">
           {RULES.map((r, i) => {
@@ -32,7 +32,7 @@ export function RiskLab() {
               <motion.li key={r.id} initial={{ opacity: 0, x: -30 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.035 }}>
                 <button type="button" role="switch" aria-checked={active} onClick={() => toggle(r.id)} className={`group flex w-full items-center gap-3 border px-3 py-3 text-left text-sm transition-colors ${active ? "border-rose-400/70 bg-rose-400/10" : "border-line bg-ink/60 hover:border-neon/60"}`}>
                   <span className={`relative h-5 w-9 shrink-0 rounded-full transition-colors ${active ? "bg-rose-400" : "bg-line"}`}><motion.span layout transition={{ type: "spring", stiffness: 500, damping: 30 }} className={`absolute top-0.5 size-4 rounded-full bg-white ${active ? "right-0.5" : "left-0.5"}`} /></span>
-                  <span className="min-w-0 flex-1">{r.id === "erc20" ? "ERC-20 interface missing" : r.title}</span>
+                  <span className="min-w-0 flex-1">{r.id === "erc20" ? "Basic token actions missing" : r.title}</span>
                   <span className={`font-mono text-xs ${active ? "text-rose-300" : "text-mute"}`}>+{WEIGHTS[r.id]}</span>
                 </button>
               </motion.li>
@@ -53,9 +53,9 @@ export function RiskLab() {
           <AnimatePresence mode="wait"><motion.p key={riskLabel(score)} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} className="mt-3 font-display text-xl font-bold" style={{ color }}>{riskLabel(score)}</motion.p></AnimatePresence>
           <div className="mt-4 flex justify-center gap-5 text-sm">
             <button onClick={() => setOn([])} disabled={!on.length} className="flex items-center gap-1.5 text-mute hover:text-white disabled:opacity-40"><RotateCcw className="size-4" />Reset</button>
-            <Link href="/app/shield" className="group flex items-center gap-1.5 font-semibold text-neon">Read every rule<ArrowRight className="size-4 transition-transform group-hover:translate-x-1" /></Link>
+            <Link href="/app/shield" className="group flex items-center gap-1.5 font-semibold text-neon">See every check<ArrowRight className="size-4 transition-transform group-hover:translate-x-1" /></Link>
           </div>
-          <p className="mt-3 hidden items-center justify-center gap-2 text-[11px] text-mute/70 lg:flex"><Logo size={14} />A demo of the weighting, not a scan of a real token.</p>
+          <p className="mt-3 hidden items-center justify-center gap-2 text-[11px] text-mute/70 lg:flex"><Logo size={14} />A demo of the scoring, not a check of a real token.</p>
         </div>
       </div>
     </section>

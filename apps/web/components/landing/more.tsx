@@ -32,11 +32,11 @@ export function Honest() {
 }
 
 const FAQ = [
-  ["Does GHOSTBYTE hold my funds or keys?", "No. Transactions are signed in your wallet. The app never asks for a private key or seed phrase."],
-  ["Is it on mainnet?", "No. This pre-launch build runs on Robinhood Chain Testnet, chain ID 46630, and has not been audited."],
-  ["What does the risk score mean?", "It adds up the weights of the signals found. Higher means more signals. A low score is not a guarantee."],
-  ["Is there an AI model inside?", "It can draft token fields and explain reports, with fixed rules as the fallback. It never decides the risk score: that comes from repeatable checks."],
-  ["What can I launch?", "A fixed-supply ERC-20 with no owner, no mint and no transfer tax. You can also lock it in vesting, or create staking and a voted treasury for it. These contracts are not audited yet."],
+  ["Does GHOSTBYTE hold my funds or keys?", "No. Transactions are signed in your wallet. The app never asks for your private key or recovery words."],
+  ["Is it on mainnet?", "No. This early version runs on Robinhood Chain Testnet, a practice network, and has not had a professional audit."],
+  ["What does the risk score mean?", "It adds up points for each warning sign found. Higher means more warning signs. A low score is not a promise of safety."],
+  ["Is there an AI model inside?", "It can draft token fields and explain reports, and simple built-in logic takes over if it is unavailable. It never decides the risk score: that comes from fixed checks."],
+  ["What can I launch?", "A token with a fixed total supply, no owner and no transfer fee. You can also lock it, or set up staking and community voting for it. None of this has had a professional audit yet."],
 ];
 
 export function Faq() {

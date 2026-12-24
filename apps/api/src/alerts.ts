@@ -85,7 +85,7 @@ alerts.post("/run", async (c) => {
     }));
   } catch (error) {
     console.error("Alert run failed:", (error as Error).message);
-    return c.json({ error: "Alert check failed.", reason: publicReason(error) }, 502);
+    return c.json({ error: "The check did not finish.", reason: publicReason(error) }, 502);
   }
 });
 
@@ -115,7 +115,7 @@ alerts.post("/link/confirm", async (c) => {
   // With a webhook the message has already arrived, and polling is refused by Telegram.
   await syncTelegram(c.var.store, c.var.telegram).catch(() => {});
   const chatId = await c.var.store.linkCodeChat(code, c.var.wallet);
-  if (!chatId) return c.json({ error: "No message yet. Press Start in Telegram, then check again." }, 409);
+  if (!chatId) return c.json({ error: "Not connected yet. Press Start in Telegram, then try again." }, 409);
   await c.var.store.link(c.var.wallet, chatId);
   await c.var.telegram.send(chatId, `GHOSTBYTE alerts are connected to wallet ${c.var.wallet}.\nIf this was not you, send /stop.`).catch(() => {});
   return overview(c);
@@ -133,7 +133,7 @@ alerts.post("/delete", async (c) => {
 
 alerts.post("/watches", async (c) => {
   const token = await address(c);
-  if (!token) return c.json({ error: "Enter a valid contract address." }, 400);
+  if (!token) return c.json({ error: "Enter a valid token address." }, 400);
   const watches = await c.var.store.listWatches(c.var.wallet);
   if (!watches.some((w) => w.token === token.toLowerCase())) {
     if (watches.length >= MAX_WATCHES) return c.json({ error: `You can watch up to ${MAX_WATCHES} tokens.` }, 400);
@@ -151,7 +151,7 @@ alerts.post("/watches", async (c) => {
 
 alerts.post("/watches/remove", async (c) => {
   const token = await address(c);
-  if (!token) return c.json({ error: "Enter a valid contract address." }, 400);
+  if (!token) return c.json({ error: "Enter a valid token address." }, 400);
   await c.var.store.removeWatch(c.var.wallet, token);
   return overview(c);
 });

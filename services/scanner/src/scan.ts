@@ -86,7 +86,7 @@ export async function scanToken(address: Address, atBlock?: bigint): Promise<Sca
   const client = publicClient() as PublicClient;
   const block = await client.getBlock(atBlock === undefined ? {} : { blockNumber: atBlock });
   const facts = await collectFacts(client, address, block.number);
-  if (!facts) throw new ScanError("No contract code at this address on Robinhood Chain Testnet at the selected block.");
+  if (!facts) throw new ScanError("No contract code at this address. Check the address and that it is on Robinhood Chain Testnet.");
   const result = runRules(facts);
   const { score } = result;
   const codeHash = keccak256(facts.bytecode as Hex);
@@ -94,7 +94,7 @@ export async function scanToken(address: Address, atBlock?: bigint): Promise<Sca
   const fixedSupply = codeHash === keccak256(fixedSupplyToken.deployedBytecode as Hex);
   const findings = fixedSupply
     ? result.findings.map((f) => (f.status === "unavailable" && (f.id === "owner" || f.id === "paused")
-      ? { ...f, status: "pass" as const, evidence: "The bytecode matches the GHOSTBYTE fixed-supply token, which has no owner and no pause." }
+      ? { ...f, status: "pass" as const, evidence: "This is a GHOSTBYTE token. Nobody owns it and it cannot be paused." }
       : f))
     : result.findings;
 
@@ -123,12 +123,12 @@ export async function scanToken(address: Address, atBlock?: bigint): Promise<Sca
     scannedAt: new Date().toISOString(),
     codeHash, fixedSupply,
     token: facts.erc20, owner: facts.owner, paused: facts.paused, score, findings,
-    holders: { available: top.length > 0, source: "Blockscout explorer index (current, not pinned to the scan block)", top },
+    holders: { available: top.length > 0, source: "Latest numbers from the blockchain explorer", top },
     liquidity: liquidity!,
     warnings: warningsFor({ address, name: facts.erc20.name, symbol: facts.erc20.symbol, topHolders: top, pooledWeth: liquidity!.available ? liquidity!.weth : null }),
     sourceReview,
     sourceVerified: contractData ? Boolean(contractData.is_verified) : null,
-    sources: ["Public RPC: rpc.testnet.chain.robinhood.com", "Explorer API: explorer.testnet.chain.robinhood.com"],
-    limitations: ["Static bytecode and text matching only. No execution traces, and the source review is not an audit.", "Holder data, source status and liquidity do not affect the score.", "Liquidity covers only WETH pools on the listed third-party DEXs. Pool balances are not tradable depth.", "The public RPC may not serve state for old blocks."],
+    sources: ["Token data: Robinhood Chain Testnet", "Holders and code: the Robinhood Chain blockchain explorer"],
+    limitations: ["This reads the code without running it. It is not a professional audit.", "Who holds the token and trading pools do not change the score.", "Only some exchanges are checked. A pool does not guarantee you can sell at a good price.", "Very old blocks may not be available."],
   };
 }

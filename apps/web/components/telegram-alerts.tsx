@@ -18,8 +18,8 @@ async function call<T>(path: string, session: string, body?: object): Promise<T>
     headers: { authorization: `Bearer ${session}`, ...(body ? { "content-type": "application/json" } : {}) },
     body: body && JSON.stringify(body),
   });
-  const data = await res.json().catch(() => ({ error: "Unexpected server response." }));
-  if (!res.ok) throw new Error(data.error ?? "Request failed.");
+  const data = await res.json().catch(() => ({ error: "Something went wrong. Try again." }));
+  if (!res.ok) throw new Error(data.error ?? "Something went wrong. Try again.");
   return data as T;
 }
 
@@ -85,7 +85,7 @@ export function TelegramAlerts() {
   return (
     <Panel className="mt-4">
       <h2 className="mb-1 flex items-center gap-2 font-bold"><Send className="size-4 text-neon" />Telegram alerts</h2>
-      <p className="mb-4 text-sm text-mute">Checked on a schedule, even when this site is closed: contract changes and transfers of 5% of supply or more. Checks can be delayed, so do not rely on them for urgent decisions.</p>
+      <p className="mb-4 text-sm text-mute">Checked on a schedule, even when this site is closed: changes to the token and large transfers (5% of all tokens or more). Checks can be delayed, so do not rely on them for urgent decisions.</p>
       {unreachable && available === null ? (
         <p className="text-sm text-amber-300">Could not check Telegram right now. Reload the page to try again.</p>
       ) : available === false ? (
@@ -95,7 +95,7 @@ export function TelegramAlerts() {
       ) : !address ? (
         <Button onClick={open}>Connect wallet</Button>
       ) : !data ? (
-        <><Button loading={busy} onClick={signIn}>Sign in with wallet</Button><p className="mt-2 text-xs text-mute">A signature only. No transaction and no gas.</p></>
+        <><Button loading={busy} onClick={signIn}>Sign in with wallet</Button><p className="mt-2 text-xs text-mute">Signing in is free and does not move any money.</p></>
       ) : (
         <div className="grid gap-6 lg:grid-cols-2">
           <div>
@@ -143,8 +143,8 @@ export function TelegramAlerts() {
         <Link href="/privacy" className="underline hover:text-neon">What we store</Link>
         {data && (
           <button disabled={busy} className="underline hover:text-rose-400"
-            onClick={() => { if (window.confirm("Delete your watchlist and Telegram connection from the server?")) { setLink(null); void update("delete", {}); } }}>
-            Delete my server data
+            onClick={() => { if (window.confirm("Delete your watchlist and Telegram connection ?")) { setLink(null); void update("delete", {}); } }}>
+            Delete my saved data
           </button>
         )}
       </p>

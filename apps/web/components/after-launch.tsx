@@ -20,7 +20,7 @@ async function shrink(dataUrl: string) {
     // Browsers without WebP encoding return PNG, which is accepted when small enough.
     if (blob && blob.size <= 8192) return new Uint8Array(await blob.arrayBuffer());
   }
-  throw new Error("This image is too detailed to store on-chain. Try a simpler one.");
+  throw new Error("This image is too detailed to save. Try a simpler one.");
 }
 
 export function AfterLaunch({ token, image }: { token: Address; image: string }) {
@@ -42,13 +42,13 @@ export function AfterLaunch({ token, image }: { token: Address; image: string })
   return (
     <div className="mt-4 space-y-3 text-sm">
       <p className="text-mute">
-        {{ checking: "Sending the source code to the explorer...", verified: "Source code is verified on the explorer.", submitted: "Source code sent. The explorer shows it in a minute or so.", failed: "Source verification did not go through." }[source]}
+        {{ checking: "Publishing the token code so anyone can check it...", verified: "The token code is published and verified.", submitted: "Token code sent. It appears on the blockchain explorer in about a minute.", failed: "Publishing the token code did not work." }[source]}
         {source === "failed" && <> <button className="underline" onClick={verify}>Retry</button></>}
       </p>
       {image && LOGOS_ADDRESS && !saved && (
         <div className="space-y-2 border border-line p-3">
           <p className="font-semibold">Save your logo on the blockchain (optional)</p>
-          <p className="text-xs text-mute">One more small transaction. GHOSTBYTE, and anyone who reads its logo registry, can then show your logo. Only the logo saved by your wallet is shown. Other wallets and explorers may not display it.</p>
+          <p className="text-xs text-mute">One more small transaction. GHOSTBYTE can then show your logo to everyone. Only a logo saved by your wallet is shown. Other wallets and websites may not show it.</p>
           <Button variant="ghost" loading={busy === "logo"} onClick={() => run("logo", async () => {
           await send({ address: LOGOS_ADDRESS!, abi: logoRegistry.abi as Abi, functionName: "setLogo", args: [token, bytesToHex(await shrink(image))] });
           setSaved(true);

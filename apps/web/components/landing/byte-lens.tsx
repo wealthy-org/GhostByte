@@ -118,7 +118,7 @@ export function ByteLens() {
   return (
     <>
       <canvas ref={ref} aria-hidden className="absolute inset-0 size-full" />
-      <p className="pointer-events-none absolute right-5 bottom-4 z-10 hidden font-mono text-[11px] text-mute/70 lg:block">Bytecode of the GHOSTBYTE fixed-supply token. Move to inspect.</p>
+      <p className="pointer-events-none absolute right-5 bottom-4 z-10 hidden font-mono text-[11px] text-mute/70 lg:block">The code of a GHOSTBYTE token. Move to look closer.</p>
     </>
   );
 }

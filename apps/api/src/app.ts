@@ -107,7 +107,7 @@ app.post("/verify", rateLimit(10), async (c) => {
   try {
     const result = await verifyContract(publicClient() as PublicClient, address);
     return result.status === "unknown" ? c.json({ error: "Only GHOSTBYTE contracts can be verified here." }, 400) : c.json(result);
-  } catch { return c.json({ error: "The explorer did not accept the request. Try again later." }, 502); }
+  } catch { return c.json({ error: "Publishing the token code did not work. Try again later." }, 502); }
 });
 
 app.get("/chains", (c) => c.json([{ id: chain.id, name: chain.name, rpc: chain.rpcUrls.default.http[0], explorer: chain.blockExplorers.default.url, testnet: true }]));
@@ -115,7 +115,7 @@ app.get("/chains", (c) => c.json([{ id: chain.id, name: chain.name, rpc: chain.r
 app.post("/scans", rateLimit(), async (c) => {
   const input = await body(c);
   const address = String(input.address ?? "").trim();
-  if (!isAddress(address, { strict: false })) return c.json({ error: "Enter a valid contract address (0x followed by 40 hex characters)." }, 400);
+  if (!isAddress(address, { strict: false })) return c.json({ error: "Enter a valid token address (it starts with 0x and has 42 characters)." }, 400);
   const block = String(input.blockNumber ?? "").trim();
   if (block && !/^\d{1,18}$/.test(block)) return c.json({ error: "Block number must be a whole number." }, 400);
   try {
@@ -127,7 +127,7 @@ app.post("/scans", rateLimit(), async (c) => {
     return c.json(report);
   } catch (error) {
     if (error instanceof ScanError) return c.json({ error: error.message }, 404);
-    return c.json({ error: "The network could not complete this scan. Try again, or remove the block number." }, 502);
+    return c.json({ error: "The check could not finish. Try again, or leave the block number empty." }, 502);
   }
 });
 app.get("/scans/:id", rateLimit(60), async (c) => {
@@ -154,14 +154,14 @@ app.get("/status", rateLimit(30), async (c) => {
 
 app.get("/tokens/:chainId/:address", rateLimit(), async (c) => {
   const { chainId, address } = c.req.param();
-  if (Number(chainId) !== chain.id) return c.json({ error: "Unsupported chain." }, 400);
+  if (Number(chainId) !== chain.id) return c.json({ error: "This network is not supported." }, 400);
   if (!isAddress(address, { strict: false })) return c.json({ error: "Invalid address." }, 400);
   try {
     const client = publicClient() as PublicClient;
     const blockNumber = await client.getBlockNumber();
     const facts = await collectFacts(client, address, blockNumber);
-    return facts ? c.json({ address, blockNumber: blockNumber.toString(), ...facts.erc20, owner: facts.owner }) : c.json({ error: "No contract at this address." }, 404);
-  } catch { return c.json({ error: "RPC request failed." }, 502); }
+    return facts ? c.json({ address, blockNumber: blockNumber.toString(), ...facts.erc20, owner: facts.owner }) : c.json({ error: "There is no token at this address." }, 404);
+  } catch { return c.json({ error: "Could not reach the network. Try again." }, 502); }
 });
 
 app.post("/ai/draft", rateLimit(30), async (c) => {
@@ -174,7 +174,7 @@ app.post("/ai/explain", rateLimit(30), async (c) => {
   // Serverless hosts may answer from another instance. The id holds block and address, so the scan can be repeated.
   const [, block, address] = id.match(/^(\d{1,18})-(0x[0-9a-f]{40})$/i) ?? [];
   if (!report && address) report = await scanToken(address as `0x${string}`, BigInt(block)).catch(() => undefined);
-  if (!report) return c.json({ error: "Run a scan first." }, 404);
+  if (!report) return c.json({ error: "Scan the token first." }, 404);
   const cached = explanations.get(report.id);
   if (cached) return c.json(cached);
   const result = await withAi(async (provider) => ({ provider: provider.id, paragraphs: await provider.explain(report.score, report.findings) }));
@@ -200,7 +200,7 @@ app.get("/ai/status", rateLimit(10), async (c) => {
 app.post("/simulations", rateLimit(), async (c) => {
   const input = await body(c);
   const draft = { name: String(input.name ?? ""), symbol: String(input.symbol ?? ""), supply: String(input.supply ?? ""), metadataURI: "" };
-  if (Object.keys(validateDraft(draft)).length) return c.json({ error: "The token configuration is not valid." }, 400);
+  if (Object.keys(validateDraft(draft)).length) return c.json({ error: "Some token details are not valid." }, 400);
   const sender = "0x000000000000000000000000000000000000dEaD";
   try {
     const client = publicClient();
@@ -212,9 +212,9 @@ app.post("/simulations", rateLimit(), async (c) => {
     await record(c, "simulate", draft.symbol);
     return c.json({
       gas: gas.toString(), gasPriceWei: gasPrice.toString(), costEth: formatEther(gas * gasPrice), blockNumber: block.toString(), time: new Date().toISOString(),
-      assumptions: [FACTORY_ADDRESS ? "A launch through the token factory, without a metadata link." : "Direct deployment of the fixed-supply token.", "Gas price is read at request time and can change.", "No transaction is sent."],
+      assumptions: [FACTORY_ADDRESS ? "Creating the token without a project link." : "Creating the token directly from your wallet.", "The network fee can change.", "Nothing is sent yet."],
     });
-  } catch { return c.json({ error: "Gas estimation failed. The public RPC may be busy." }, 502); }
+  } catch { return c.json({ error: "Could not estimate the fee. The network may be busy." }, 502); }
 });
 
 const PAGE_SIZE = 40;
@@ -233,7 +233,7 @@ app.get("/launches", rateLimit(30), async (c) => {
     if (launchCache.size > 50) launchCache.clear();
     launchCache.set(offset, { expires: Date.now() + 20_000, body });
     return c.json(body);
-  } catch { return c.json({ error: "Could not read factory events." }, 502); }
+  } catch { return c.json({ error: "Could not load the token list. Try again." }, 502); }
 });
 app.get("/explore", rateLimit(30), async (c) => {
   const offset = Math.max(0, Math.min(10_000, Math.floor(Number(c.req.query("offset")) || 0)));
@@ -246,7 +246,7 @@ app.get("/explore", rateLimit(30), async (c) => {
       return { ...l, locked: locks && lockedShare(locks), warnings, holdersKnown: holders !== null, score: factoryScore };
     }));
     return c.json({ tokens, next: offset + 20 < total ? offset + 20 : null });
-  } catch { return c.json({ error: "Could not read factory events." }, 502); }
+  } catch { return c.json({ error: "Could not load the token list. Try again." }, 502); }
 });
 app.get("/pools/:address/top", rateLimit(30), async (c) => {
   const pool = c.req.param("address");
@@ -258,7 +258,7 @@ app.get("/radar", rateLimit(30), async (c) => {
   try {
     const { tokens, next } = await readExplorerTokens(c.req.query("cursor"));
     return c.json({ updatedAt: new Date().toISOString(), tokens: await withMarket(tokens, (t) => t.address), next });
-  } catch { return c.json({ error: "The explorer index is unavailable right now." }, 502); }
+  } catch { return c.json({ error: "The token list is not available right now. Try again." }, 502); }
 });
 
 app.notFound((c) => c.json({ error: "Not found." }, 404));

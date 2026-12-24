@@ -37,8 +37,8 @@ export default async function TokenPage({ params }: Props) {
           </div>
         </div>
         <dl className="mt-4 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
-          {[["Total supply", supplyText(r.token.totalSupply, r.token.decimals)], ["Launched with GHOSTBYTE", launch ? day(Date.parse(launch.time)) : "Not found in the factory"],
-            ["Locked in the vault", locked === undefined ? "Unavailable" : `${percent(locked, supply)}%`], ["Pooled WETH", !r.liquidity.available ? "Unavailable" : r.liquidity.pools.length ? r.liquidity.weth.toFixed(3) : "No pool"]]
+          {[["Total supply", supplyText(r.token.totalSupply, r.token.decimals)], ["Launched with GHOSTBYTE", launch ? day(Date.parse(launch.time)) : "Not made with GHOSTBYTE"],
+            ["Locked", locked === undefined ? "Unavailable" : `${percent(locked, supply)}%`], ["WETH in trading pools", !r.liquidity.available ? "Unavailable" : r.liquidity.pools.length ? r.liquidity.weth.toFixed(3) : "No pool"]]
             .map(([k, v]) => <div key={k}><dt className="text-xs text-mute">{k}</dt><dd className="font-mono">{v}</dd></div>)}
         </dl>
         {info && <p className="mt-3 text-sm break-all">Project info from the creator, not checked by GHOSTBYTE: {info.startsWith("https://") ? <a className="underline" href={info} target="_blank" rel="noreferrer nofollow">{info}</a> : <span className="font-mono">{info}</span>}</p>}
@@ -49,12 +49,12 @@ export default async function TokenPage({ params }: Props) {
       </Panel>
       <Panel>
         <h2 className="font-bold">{riskLabel(r.score)} · {r.score}/100</h2>
-        <p className="text-xs text-mute">Rules run at block {r.blockNumber}. This is not an audit.</p>
+        <p className="text-xs text-mute">Automatic check at block {r.blockNumber}. This is not a professional audit.</p>
         {r.warnings.length > 0 && <ul className="mt-3 space-y-1 border-l-2 border-amber-300 pl-3 text-sm text-amber-200">{r.warnings.map((w) => <li key={w}>{w}</li>)}</ul>}
       </Panel>
       <Panel>
-        <h2 className="mb-2 font-bold">Vesting locks</h2>
-        {locks === null ? <p className="text-sm text-mute">Unavailable right now.</p> : !locks.length ? <p className="text-sm text-mute">No locks in the GHOSTBYTE vault.</p>
+        <h2 className="mb-2 font-bold">Locked tokens</h2>
+        {locks === null ? <p className="text-sm text-mute">Unavailable right now.</p> : !locks.length ? <p className="text-sm text-mute">No tokens are locked with GHOSTBYTE.</p>
           : locks.map((l) => <Link key={l.id} href={`/lock/${l.id}`} className="flex flex-wrap justify-between gap-3 border-t border-line py-2 text-sm hover:text-neon"><span>{amount(l.total, l.decimals)} {l.symbol} to <span className="font-mono">{short(l.beneficiary)}</span></span><span className="text-mute">{percent(l.released, l.total)}% released, ends {day(l.end)}</span></Link>)}
       </Panel>
       <Panel>

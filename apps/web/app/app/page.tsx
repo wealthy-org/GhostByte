@@ -31,20 +31,20 @@ export default function Dashboard() {
   const xp = missions(activity).filter((m) => m.done).reduce((s, m) => s + m.xp, 0);
   const skeleton = <span className="skeleton inline-block h-7 w-28" />;
   const stats = [
-    { icon: Box, label: offline ? "Latest block (RPC unreachable)" : "Latest block (live)", value: net ? <span key={net.block} className="animate-[pulse_.8s_ease_1]">{net.block.toLocaleString("en-US")}</span> : skeleton },
-    { icon: Fuel, label: "Gas price (gwei)", value: net?.gas ?? skeleton },
+    { icon: Box, label: offline ? "Latest block (network unreachable)" : "Latest block (live)", value: net ? <span key={net.block} className="animate-[pulse_.8s_ease_1]">{net.block.toLocaleString("en-US")}</span> : skeleton },
+    { icon: Fuel, label: "Network fee level (gwei)", value: net?.gas ?? skeleton },
     { icon: Rocket, label: "Your launches", value: address || launches.length ? <Counter to={launches.length} /> : <span className="text-mute" aria-label="Connect a wallet">-</span> },
     { icon: Trophy, label: "Mission XP", value: <Counter to={xp} /> },
   ];
 
   return (
     <>
-      <PageHeader icon={MODULES[0].icon} title="Dashboard" text="Live network status and quick access to every module." />
+      <PageHeader icon={MODULES[0].icon} title="Dashboard" text="Network status and shortcuts to every feature." />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {stats.map(({ icon: Icon, label, value }, i) => <Reveal key={i} delay={i * 0.07}><Panel className="h-full"><Icon className="size-5 text-neon" /><div className="mt-3 font-display text-2xl font-bold">{value}</div><div className="text-xs text-mute">{label}</div></Panel></Reveal>)}
       </div>
       <LaunchList />
-      <h2 className="mt-12 mb-6 text-lg font-bold">Modules</h2>
+      <h2 className="mt-12 mb-6 text-lg font-bold">Features</h2>
       <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
         {MODULES.slice(1).map(({ href, label, icon: Icon, text }, i) => (
           <motion.li key={href} initial={{ opacity: 0, scale: 0.6, rotate: -8 }} animate={{ opacity: 1, scale: 1, rotate: 0 }} transition={{ delay: 0.15 + i * 0.05, type: "spring", stiffness: 220, damping: 18 }}>

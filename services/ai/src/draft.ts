@@ -29,7 +29,7 @@ export function draftFromDescription(text: string): { draft: TokenDraft; notes: 
   } else notes.push("No supply found. Default of 1,000,000 applied.");
 
   if (/\b(tax|fee|mint|burn|blacklist|pause)/i.test(input))
-    notes.push("Tax, mint, burn, pause and blacklist features are not available in this release.");
+    notes.push("Tax, mint, burn, pause and blacklist features are not available. Tokens made here cannot have them.");
 
   return { draft: { name, symbol, supply, metadataURI: "" }, notes };
 }

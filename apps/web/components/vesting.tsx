@@ -22,7 +22,7 @@ const percent = (part: bigint, whole: bigint) => (whole > 0n ? Number((part * 10
 function timeline({ cliff, vesting }: PlanRow) {
   const unlockStart = Date.now() + cliff * MONTH * 1000;
   const end = unlockStart + vesting * MONTH * 1000;
-  if (!cliff && !vesting) return "Set a cliff or a vesting period.";
+  if (!cliff && !vesting) return "Choose a waiting time or an unlock period.";
   const wait = cliff ? `Nothing unlocks until ${day(unlockStart)}, then ` : "";
   return vesting ? `${wait}${cliff ? "it unlocks" : "Unlocks"} gradually until ${day(end)}.` : `Everything unlocks on ${day(unlockStart)}.`;
 }
@@ -64,7 +64,7 @@ export function LockForm({ preset, onDone }: { preset?: PlanRow[]; onDone?: (ids
     return () => { current = false; };
   }, [token, loadToken]);
 
-  if (!VAULT_ADDRESS) return <p className="text-sm text-mute">The vesting vault is not deployed yet.</p>;
+  if (!VAULT_ADDRESS) return <p className="text-sm text-mute">Token locking is not available yet.</p>;
 
   const check = () => run("check", async () => {
     const found = await loadToken(token.trim());
@@ -72,7 +72,7 @@ export function LockForm({ preset, onDone }: { preset?: PlanRow[]; onDone?: (ids
       if (!isAddress(r.beneficiary.trim(), { strict: false })) throw new Error(`Enter a valid wallet address for ${r.label}.`);
       const amount = parseUnits(r.amount || "0", found.decimals);
       if (amount <= 0n) throw new Error(`Enter an amount for ${r.label}.`);
-      if (!r.cliff && !r.vesting) throw new Error(`${r.label} has no cliff or vesting, so there is nothing to lock. Leave its wallet empty.`);
+      if (!r.cliff && !r.vesting) throw new Error(`${r.label} has no waiting time and no unlock period, so there is nothing to lock. Leave its wallet empty.`);
       return { beneficiary: r.beneficiary.trim() as Address, amount, cliff: BigInt(r.cliff * MONTH), duration: BigInt(r.vesting * MONTH) };
     });
     if (!plans.length) throw new Error("Add at least one recipient address.");
@@ -83,7 +83,7 @@ export function LockForm({ preset, onDone }: { preset?: PlanRow[]; onDone?: (ids
   const lock = () => run("lock", async () => {
     const { token: t, plans } = review!;
     const total = plans.reduce((sum, p) => sum + p.amount, 0n);
-    setStep("Step 1 of 2: approve in your wallet");
+    setStep("Step 1 of 2: allow the amount in your wallet");
     await approve(t.address, VAULT_ADDRESS!, total);
     setStep("Step 2 of 2: lock in your wallet");
     const start = (await reader().getBlock()).timestamp;
@@ -101,7 +101,7 @@ export function LockForm({ preset, onDone }: { preset?: PlanRow[]; onDone?: (ids
       <div className="space-y-3 py-3 text-center">
         <CircleCheck className="mx-auto size-12 text-neon" />
         <h4 className="text-lg font-bold break-words">{amountText(done.total, done.token.decimals)} {done.token.symbol} locked ({share}% of supply)</h4>
-        <p className="text-xs text-mute">Testnet, unaudited vault. Anyone can check the lock on-chain.</p>
+        <p className="text-xs text-mute">Testnet only, not professionally audited. Anyone can check this lock on the blockchain.</p>
         <div className="flex flex-wrap items-center justify-center gap-3">
           {done.ids.map((id) => (
             <span key={String(id)} className="flex flex-wrap items-center gap-2">
@@ -133,8 +133,8 @@ export function LockForm({ preset, onDone }: { preset?: PlanRow[]; onDone?: (ids
             <div className="grid gap-2 sm:grid-cols-[1fr_10rem_6rem_6rem_auto]">
               <Field label={`${r.label} wallet`}><input className="field font-mono" placeholder={preset ? "Leave empty to skip" : "0x..."} value={r.beneficiary} onChange={(e) => set(i, { beneficiary: e.target.value })} /></Field>
               <Field label="Amount" hint={share === null ? undefined : `= ${share}% of supply`}><input className="field font-mono" inputMode="decimal" value={r.amount} readOnly={!!preset} onChange={(e) => set(i, { amount: e.target.value.replace(/[^\d.]/g, "") })} /></Field>
-              <Field label="Cliff (months)"><input type="number" min={0} max={60} title="Months during which nothing unlocks" className="field" value={r.cliff} readOnly={!!preset} onChange={(e) => set(i, { cliff: Math.max(0, Math.min(60, +e.target.value)) })} /></Field>
-              <Field label="Vest (months)"><input type="number" min={0} max={60} title="Months over which the tokens then unlock bit by bit" className="field" value={r.vesting} readOnly={!!preset} onChange={(e) => set(i, { vesting: Math.max(0, Math.min(60, +e.target.value)) })} /></Field>
+              <Field label="Wait first (months)"><input type="number" min={0} max={60} title="Months during which nothing unlocks" className="field" value={r.cliff} readOnly={!!preset} onChange={(e) => set(i, { cliff: Math.max(0, Math.min(60, +e.target.value)) })} /></Field>
+              <Field label="Then unlock over (months)"><input type="number" min={0} max={60} title="Months over which the tokens then unlock bit by bit" className="field" value={r.vesting} readOnly={!!preset} onChange={(e) => set(i, { vesting: Math.max(0, Math.min(60, +e.target.value)) })} /></Field>
               {!preset && rows.length > 1 && <button aria-label="Remove recipient" className="self-center text-mute hover:text-white" onClick={() => setRows(rows.filter((_, n) => n !== i))}><Trash2 className="size-4" /></button>}
             </div>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
@@ -148,11 +148,11 @@ export function LockForm({ preset, onDone }: { preset?: PlanRow[]; onDone?: (ids
       <div className="border border-amber-300/40 p-3 text-xs text-amber-200">
         <p className="text-sm font-semibold">Locking cannot be undone or revoked.</p>
         <ul className="mt-1 list-disc space-y-0.5 pl-4">
-          <li>Cliff: nothing unlocks during these months.</li>
-          <li>Vest: after the cliff, tokens unlock bit by bit.</li>
+          <li>Wait first: nothing can be taken out during these months.</li>
+          <li>Then unlock over: tokens become available bit by bit.</li>
           <li>A month counts as 30 days.</li>
-          <li>Experimental and unaudited contract.</li>
-          <li>Rebasing tokens are not supported.</li>
+          <li>Experimental, not professionally audited.</li>
+          <li>Tokens whose balance changes by itself do not work here.</li>
         </ul>
       </div>
       {review ? (
@@ -161,7 +161,7 @@ export function LockForm({ preset, onDone }: { preset?: PlanRow[]; onDone?: (ids
           <p className="font-mono text-xs break-all text-mute">{review.token.symbol}: {review.token.address}</p>
           <ul className="space-y-1">{review.plans.map((p, i) => <li key={i}><b>{amountText(p.amount, review.token.decimals)} {review.token.symbol}</b> ({percent(p.amount, review.token.supply)}%) to <span className="font-mono">{short(p.beneficiary, 6)}</span>. <span className="text-mute">{timeline({ ...blank, cliff: Number(p.cliff) / MONTH, vesting: Number(p.duration) / MONTH })}</span></li>)}</ul>
           <label className="flex gap-3"><input type="checkbox" className="mt-1 accent-[#03fadb]" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />I understand this cannot be undone.</label>
-          <p className="text-xs text-mute">{step || "Your wallet will ask twice: first to approve the amount, then to lock it. If the approval is already enough, it asks once."}</p>
+          <p className="text-xs text-mute">{step || "Your wallet will ask twice: first to allow the amount, then to lock it. If you already allowed it, it asks once."}</p>
           <div className="flex flex-wrap gap-3">
             <Button loading={busy === "lock"} disabled={!agreed} onClick={lock}><Lock className="size-4" />Approve and lock</Button>
             <Button variant="ghost" disabled={busy === "lock"} onClick={() => setReview(null)}>Edit</Button>
@@ -207,8 +207,8 @@ export function VestingPanel() {
       }));
       const good = results.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
       setRows(good);
-      if (good.length < newest.length) setFailed(`${newest.length - good.length} schedule(s) could not be loaded.`);
-    } catch { setRows((old) => old ?? []); setFailed("Could not load your schedules."); }
+      if (good.length < newest.length) setFailed(`${newest.length - good.length} lock(s) could not be loaded.`);
+    } catch { setRows((old) => old ?? []); setFailed("Could not load your locks."); }
   }, [address]);
   useEffect(() => { setRows(null); void load(); }, [load]);
 
@@ -216,7 +216,7 @@ export function VestingPanel() {
     <div className="grid gap-4">
       <Panel><h3 className="mb-3 font-bold">Lock tokens</h3><LockForm onDone={(ids) => void load(ids)} /></Panel>
       <Panel>
-        <div className="mb-2 flex items-center justify-between gap-3"><h3 className="font-bold">Your schedules</h3>{address && <button className="text-xs underline hover:text-neon" onClick={() => void load()}>Refresh</button>}</div>
+        <div className="mb-2 flex items-center justify-between gap-3"><h3 className="font-bold">Your locks</h3>{address && <button className="text-xs underline hover:text-neon" onClick={() => void load()}>Refresh</button>}</div>
         {failed && <p role="alert" className="mb-2 text-sm text-amber-200">{failed} <button className="underline" onClick={() => void load()}>Retry</button></p>}
         {released && (
           <div className="mb-3 flex flex-wrap items-center gap-3 border border-neon/40 p-3 text-sm">
@@ -226,8 +226,8 @@ export function VestingPanel() {
           </div>
         )}
         {rows === null ? <div className="skeleton h-16" />
-          : !rows.length && !failed && <p className="text-sm text-mute">{address ? "No schedules for this wallet." : "Connect a wallet to see schedules."}</p>}
-        {rows?.length ? <p className="mb-2 text-xs text-mute">Anyone can trigger a release, but the tokens always go to the recipient.</p> : null}
+          : !rows.length && !failed && <p className="text-sm text-mute">{address ? "No locks for this wallet yet." : "Connect a wallet to see your locks."}</p>}
+        {rows?.length ? <p className="mb-2 text-xs text-mute">Release sends the unlocked tokens to the recipient. Anyone can press it, but the tokens always go to the recipient.</p> : null}
         {rows?.map((r) => (
           <div key={String(r.id)} className="space-y-2 border-t border-line py-3 text-sm">
             <div className="flex flex-wrap items-center justify-between gap-3">

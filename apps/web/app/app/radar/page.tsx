@@ -10,8 +10,8 @@ import { short } from "@ghostbyte/shared/chain";
 import type { Launch } from "@ghostbyte/shared/types";
 
 type Row = { address: string; name: string; symbol: string; meta: string; time?: string; confirmed?: boolean; weth: number | null; volume: number | null; logo?: string };
-const liquidity = (weth: number | null) => (weth === null ? "Liquidity unavailable" : weth === 0 ? "No pool" : `${weth.toLocaleString("en-US", { maximumFractionDigits: 2 })} WETH pooled`);
-const volume = (weth: number | null) => (weth === null ? "Volume unavailable" : `24h volume ${weth.toLocaleString("en-US", { maximumFractionDigits: 3 })} WETH`);
+const liquidity = (weth: number | null) => (weth === null ? "Pool size unknown" : weth === 0 ? "No pool" : `${weth.toLocaleString("en-US", { maximumFractionDigits: 2 })} WETH in pools`);
+const volume = (weth: number | null) => (weth === null ? "Trading unknown" : `Traded in 24h: ${weth.toLocaleString("en-US", { maximumFractionDigits: 3 })} WETH`);
 const PAGE = 8;
 
 export default function RadarPage() {
@@ -34,7 +34,7 @@ export default function RadarPage() {
     }
     const d = await api<{ updatedAt: string; next: number | null; factory: string | null; launches: (Launch & { weth: number | null; volume: number | null; logo?: string })[] }>(`/api/launches${after ? `?offset=${after}` : ""}`);
     return {
-      updatedAt: d.updatedAt, next: d.next, note: d.factory ? "" : "No factory address is configured, so there are no factory events to show. See the README to deploy one.",
+      updatedAt: d.updatedAt, next: d.next, note: d.factory ? "" : "The list of tokens created with GHOSTBYTE is not available yet.",
       rows: d.launches.map((l): Row => ({ address: l.token, name: l.name, symbol: l.symbol, time: l.time, confirmed: l.confirmed, meta: l.confirmed ? "Confirmed" : "Pending confirmations", weth: l.weth, volume: l.volume, logo: l.logo })),
     };
   }, [tab]);
@@ -67,9 +67,9 @@ export default function RadarPage() {
 
   return (
     <>
-      <PageHeader icon={RadarIcon} title="Ghost Radar" text="Liquidity and 24 hour volume come from WETH pools on third-party testnet DEXs, mostly Synthra. Tokens in the explorer index are third-party testnet tokens. A listing is not an endorsement." />
+      <PageHeader icon={RadarIcon} title="Ghost Radar" text="Trading figures come from other exchanges on the testnet. Many tokens here were made by other people. Being listed does not mean a token is recommended." />
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <div className="flex border border-line p-1">{([["network", "Explorer index"], ["launches", "GHOSTBYTE launches"]] as const).map(([id, l]) => <button key={id} onClick={() => setTab(id)} className={`relative px-3 py-1.5 text-sm ${tab === id ? "text-ink" : "text-mute"}`}>{tab === id && <motion.span layoutId="radar-tab" className="cut-sm absolute inset-0 bg-neon" />}<span className="relative font-medium">{l}</span></button>)}</div>
+        <div className="flex border border-line p-1">{([["network", "All testnet tokens"], ["launches", "GHOSTBYTE launches"]] as const).map(([id, l]) => <button key={id} onClick={() => setTab(id)} className={`relative px-3 py-1.5 text-sm ${tab === id ? "text-ink" : "text-mute"}`}>{tab === id && <motion.span layoutId="radar-tab" className="cut-sm absolute inset-0 bg-neon" />}<span className="relative font-medium">{l}</span></button>)}</div>
         <input aria-label="Filter tokens" className="field !w-52" placeholder="Filter by name or address" value={query} onChange={(e) => { setQuery(e.target.value); setPage(0); }} />
         {tab === "launches" && <select aria-label="Age" className="field !w-40" value={age} onChange={(e) => { setAge(e.target.value); setPage(0); }}><option value="all">Any age</option><option value="24">Last 24 hours</option><option value="168">Last 7 days</option></select>}
         {tab === "launches" && <select aria-label="Status" className="field !w-40" value={status} onChange={(e) => { setStatus(e.target.value); setPage(0); }}><option value="all">Any status</option><option value="confirmed">Confirmed</option><option value="pending">Pending</option></select>}

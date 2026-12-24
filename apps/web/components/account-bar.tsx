@@ -12,7 +12,7 @@ export function AccountBar({ progress }: { progress: ReturnType<typeof useProgre
     <Panel className="mb-4 flex flex-wrap items-center justify-between gap-3 text-sm">
       <span className="flex items-center gap-2 text-mute">
         {verified && <BadgeCheck className="size-5 shrink-0 text-neon" />}
-        {error || (verified ? "Server account: progress is recorded from actions the server checked, while you are signed in." : "Progress in this browser only. Sign in to build a server account.")}
+        {error || (verified ? "Signed in: your progress is saved to your account." : "Your progress is saved in this browser only. Sign in to save it to an account.")}
       </span>
       {session ? <button className="underline" onClick={signOut}>Sign out</button>
         : <Button variant="ghost" loading={busy} onClick={address ? signIn : open}><PenLine className="size-4" />{address ? "Sign in" : "Connect wallet"}</Button>}

@@ -26,7 +26,7 @@ export const academy = new Hono().post("/check", rateLimit(12), async (c) => {
 export const progress = new Hono();
 
 progress.use(rateLimit(60), async (c, next) => {
-  if (!getStore()) return c.json({ error: "Server accounts are not set up on this server." }, 503);
+  if (!getStore()) return c.json({ error: "Accounts are not available right now." }, 503);
   if (!readSession(c.req.header("authorization"))) return c.json({ error: "Sign in with your wallet first." }, 401);
   await next();
 });
@@ -51,7 +51,7 @@ progress.post("/launches", async (c) => {
   const wallet = readSession(c.req.header("authorization"))!.address.toLowerCase();
   try {
     for (const launch of (await readLaunches(0, 1000)).launches) if (launch.creator.toLowerCase() === wallet) await record(c, "launch", launch.token.toLowerCase());
-  } catch { return c.json({ error: "Could not read factory events." }, 502); }
+  } catch { return c.json({ error: "Could not check your tokens. Try again." }, 502); }
   return summary(c);
 });
 

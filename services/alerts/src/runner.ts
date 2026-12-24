@@ -13,7 +13,7 @@ const short = (address: string) => `${address.slice(0, 6)}...${address.slice(-4)
 
 /** Our Telegram errors hold only a method and status. Other errors may hold secrets, so they stay in the server log. */
 export const publicReason = (error: unknown) =>
-  error instanceof Error && error.message.startsWith("Telegram ") ? error.message : "Database query failed. See the server log.";
+  error instanceof Error && error.message.startsWith("Telegram ") ? error.message : "Something went wrong on our side. Try again later.";
 
 type Options = {
   store: Store;

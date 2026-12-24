@@ -38,13 +38,13 @@ export function disassemble(bytecode: string) {
 }
 
 export const SELECTOR_RULES = [
-  { id: "mint", title: "Supply can be increased", severity: "high", weight: 30, signatures: ["mint(address,uint256)", "mint(uint256)", "mintTo(address,uint256)"], explanation: "A mint function can create new tokens and dilute existing holders.", limitation: "Access control is not evaluated. A mint function may be restricted or permanently disabled." },
-  { id: "blacklist", title: "Addresses can be blocked", severity: "high", weight: 25, signatures: ["blacklist(address)", "addBlacklist(address)", "addToBlacklist(address)", "setBlacklist(address,bool)", "blacklistAddress(address,bool)"], explanation: "A privileged account may be able to stop specific holders from transferring.", limitation: "Only common function names are matched. Custom names are missed." },
-  { id: "fees", title: "Transfer fees can be changed", severity: "high", weight: 20, signatures: ["setFee(uint256)", "setFees(uint256,uint256)", "setTaxFeePercent(uint256)", "setTax(uint256)", "setSellFee(uint256)", "setBuyFee(uint256)"], explanation: "Fees that can be changed after launch may reduce or block proceeds from selling.", limitation: "Only common function names are matched. Fee caps are not evaluated." },
-  { id: "pause", title: "Transfers can be paused", severity: "medium", weight: 15, signatures: ["pause()", "unpause()", "setPaused(bool)", "enableTrading()", "setTrading(bool)"], explanation: "Transfers or trading may be switched off by a privileged account.", limitation: "Access control is not evaluated." },
-  { id: "limits", title: "Transaction or wallet limits can be changed", severity: "medium", weight: 10, signatures: ["setMaxTxAmount(uint256)", "setMaxTxPercent(uint256)", "setMaxWalletSize(uint256)", "setMaxWallet(uint256)"], explanation: "Very low limits can make transfers or sales impractical.", limitation: "Only common function names are matched." },
-  { id: "upgrade", title: "Logic can be upgraded", severity: "high", weight: 20, signatures: ["upgradeTo(address)", "upgradeToAndCall(address,bytes)"], explanation: "The code behind this address can be replaced, changing how the token behaves.", limitation: "Upgrade permissions and timelocks are not evaluated." },
-  { id: "withdraw", title: "Privileged asset withdrawal", severity: "low", weight: 5, signatures: ["rescueTokens(address,uint256)", "withdraw()", "emergencyWithdraw()", "sweep(address)"], explanation: "Assets held by the contract may be moved by a privileged account.", limitation: "Often used legitimately to recover tokens sent by mistake." },
+  { id: "mint", title: "Supply can be increased", severity: "high", weight: 30, signatures: ["mint(address,uint256)", "mint(uint256)", "mintTo(address,uint256)"], explanation: "Someone may be able to create new tokens, which makes your tokens worth a smaller share.", limitation: "Who can use it is not checked. It may be limited or switched off." },
+  { id: "blacklist", title: "Addresses can be blocked", severity: "high", weight: 25, signatures: ["blacklist(address)", "addBlacklist(address)", "addToBlacklist(address)", "setBlacklist(address,bool)", "blacklistAddress(address,bool)"], explanation: "Someone in control may be able to stop certain wallets from sending the token.", limitation: "Only common versions are recognised. Unusual ones can be missed." },
+  { id: "fees", title: "Transfer fees can be changed", severity: "high", weight: 20, signatures: ["setFee(uint256)", "setFees(uint256,uint256)", "setTaxFeePercent(uint256)", "setTax(uint256)", "setSellFee(uint256)", "setBuyFee(uint256)"], explanation: "Someone can change the fee, which could leave you with much less when you sell.", limitation: "Only common versions are recognised. It does not check how high the fee can go." },
+  { id: "pause", title: "Transfers can be paused", severity: "medium", weight: 15, signatures: ["pause()", "unpause()", "setPaused(bool)", "enableTrading()", "setTrading(bool)"], explanation: "Someone in control may be able to stop all sending or trading.", limitation: "Who can use it is not checked." },
+  { id: "limits", title: "Transaction or wallet limits can be changed", severity: "medium", weight: 10, signatures: ["setMaxTxAmount(uint256)", "setMaxTxPercent(uint256)", "setMaxWalletSize(uint256)", "setMaxWallet(uint256)"], explanation: "Very low limits can make it hard to send or sell.", limitation: "Only common versions are recognised." },
+  { id: "upgrade", title: "The token rules can be changed", severity: "high", weight: 20, signatures: ["upgradeTo(address)", "upgradeToAndCall(address,bytes)"], explanation: "Someone can replace the code, which changes how the token works.", limitation: "Who can change it, and how fast, is not checked." },
+  { id: "withdraw", title: "Someone can take out assets", severity: "low", weight: 5, signatures: ["rescueTokens(address,uint256)", "withdraw()", "emergencyWithdraw()", "sweep(address)"], explanation: "Someone in control may be able to move money or tokens held by the token contract.", limitation: "This is often only used to return tokens sent by mistake." },
 ] as const;
 
 export function runRules(facts: Facts): { findings: Finding[]; score: number } {
@@ -58,33 +58,33 @@ export function runRules(facts: Facts): { findings: Finding[]; score: number } {
 
   const { erc20 } = facts;
   const isErc20 = erc20.totalSupply !== null && ["transfer(address,uint256)", "approve(address,uint256)"].every((s) => pushes.has(toFunctionSelector(s).slice(2)));
-  add({ id: "erc20", title: "ERC-20 interface", severity: "medium", weight: 15, status: isErc20 ? "pass" : "flag", evidence: isErc20 ? "totalSupply() responds; transfer and approve selectors found." : "totalSupply(), transfer or approve was not detected.", explanation: "Checks that the address behaves like a standard token.", limitation: "Presence of a selector does not prove correct behaviour." });
+  add({ id: "erc20", title: "Works like a normal token", severity: "medium", weight: 15, status: isErc20 ? "pass" : "flag", evidence: isErc20 ? "It has the basic token actions." : "Some basic token actions are missing.", explanation: "Checks that this address works like a standard token.", limitation: "Having an action does not prove it works correctly." });
 
-  add({ id: "proxy", title: "Proxy contract", severity: "high", weight: 25, status: facts.proxyKind ? "flag" : "pass", evidence: facts.proxyKind ? `${facts.proxyKind} proxy${facts.implementation ? ` pointing to ${facts.implementation.address}` : ""}.` : "No EIP-1967 slot or EIP-1167 pattern found.", explanation: "A proxy forwards calls to another contract.", limitation: "Non-standard proxy patterns are not detected. EIP-1167 clones are flagged although they cannot be upgraded." });
+  add({ id: "proxy", title: "Code is kept somewhere else", severity: "high", weight: 25, status: facts.proxyKind ? "flag" : "pass", evidence: facts.proxyKind ? `This token uses code from another address${facts.implementation ? `: ${facts.implementation.address}` : ""}.` : "The token uses its own code.", explanation: "The token runs code kept at another address, which can sometimes be swapped.", limitation: "Unusual setups can be missed. Some flagged tokens cannot actually be changed." });
 
-  add({ id: "owner", title: "Active owner", severity: "medium", weight: 10, status: facts.owner === null ? "unavailable" : /^0x0{40}$/i.test(facts.owner) ? "pass" : "flag", evidence: facts.owner === null ? "owner() is not exposed." : `owner() returned ${facts.owner}.`, explanation: "An owner account may hold special permissions.", limitation: "Role-based access control and hidden admin slots are not covered." });
+  add({ id: "owner", title: "Someone still controls it", severity: "medium", weight: 10, status: facts.owner === null ? "unavailable" : /^0x0{40}$/i.test(facts.owner) ? "pass" : "flag", evidence: facts.owner === null ? "The token does not say who controls it." : /^0x0{40}$/i.test(facts.owner) ? "Control was given up. Nobody owns it." : `Controlled by ${facts.owner}.`, explanation: "The owner may be able to do things other holders cannot.", limitation: "Other hidden ways of control are not checked." });
 
   for (const rule of SELECTOR_RULES) {
     const hits = rule.signatures.filter((s) => pushes.has(toFunctionSelector(s).slice(2)));
-    add({ id: rule.id, title: rule.title, severity: rule.severity, weight: rule.weight, status: hits.length ? "flag" : unresolved ? "unavailable" : "pass", evidence: hits.length ? `Selector found: ${hits.join(", ")}` : unresolved ? "Proxy implementation could not be read." : "No matching selector in bytecode.", explanation: rule.explanation, limitation: rule.limitation });
+    add({ id: rule.id, title: rule.title, severity: rule.severity, weight: rule.weight, status: hits.length ? "flag" : unresolved ? "unavailable" : "pass", evidence: hits.length ? `Found: ${hits.join(", ")}` : unresolved ? "The code at the other address could not be read." : "Not found in the code.", explanation: rule.explanation, limitation: rule.limitation });
   }
 
-  add({ id: "paused", title: "Currently paused", severity: "high", weight: 20, status: facts.paused === null ? "unavailable" : facts.paused ? "flag" : "pass", evidence: facts.paused === null ? "paused() is not exposed." : `paused() returned ${facts.paused}.`, explanation: "Shows whether the contract reports itself as paused.", limitation: "Only the standard paused() getter is read." });
-  add({ id: "selfdestruct", title: "Self-destruct opcode", severity: "high", weight: 25, status: hasOp(0xff) ? "flag" : "pass", evidence: hasOp(0xff) ? "SELFDESTRUCT (0xff) present in runtime code." : "SELFDESTRUCT not present.", explanation: "Legacy opcode that can remove a contract or move its balance.", limitation: "Reachability is not analysed. Data sections can cause false positives." });
-  add({ id: "delegatecall", title: "External code execution", severity: "medium", weight: 10, status: facts.proxyKind ? "unavailable" : hasOp(0xf4) ? "flag" : "pass", evidence: facts.proxyKind ? "Covered by the proxy check." : hasOp(0xf4) ? "DELEGATECALL (0xf4) present." : "DELEGATECALL not present.", explanation: "Delegated code runs with this contract's storage.", limitation: "Safe library usage can also trigger this rule." });
+  add({ id: "paused", title: "Currently paused", severity: "high", weight: 20, status: facts.paused === null ? "unavailable" : facts.paused ? "flag" : "pass", evidence: facts.paused === null ? "The token does not say if it is paused." : facts.paused ? "It is paused right now." : "It is not paused.", explanation: "Shows whether sending is stopped right now.", limitation: "Only the usual way of pausing is checked." });
+  add({ id: "selfdestruct", title: "Contract can delete itself", severity: "high", weight: 25, status: hasOp(0xff) ? "flag" : "pass", evidence: hasOp(0xff) ? "The code contains a delete command." : "No delete command found.", explanation: "An old command that can remove the contract or move its money.", limitation: "It may never actually be used, and this check can be wrong." });
+  add({ id: "delegatecall", title: "Runs code from elsewhere", severity: "medium", weight: 10, status: facts.proxyKind ? "unavailable" : hasOp(0xf4) ? "flag" : "pass", evidence: facts.proxyKind ? "Already covered by the check above." : hasOp(0xf4) ? "The code can run code from another address." : "It does not run code from another address.", explanation: "Code from elsewhere could change this token's records.", limitation: "Normal, safe tokens can also show this." });
 
   return { findings, score: Math.min(100, findings.reduce((sum, f) => sum + f.weight, 0)) };
 }
 
-export const riskLabel = (score: number) => (score >= 60 ? "High risk signals" : score >= 25 ? "Review required" : score > 0 ? "Few risk signals" : "No known patterns found");
+export const riskLabel = (score: number) => (score >= 60 ? "High risk signs" : score >= 25 ? "Look carefully" : score > 0 ? "Few risk signs" : "No known warning signs");
 
 export function explain(score: number, findings: Finding[]): string[] {
   const flagged = findings.filter((f) => f.status === "flag").sort((a, b) => b.weight - a.weight);
   const missing = findings.filter((f) => f.status === "unavailable").length;
   return [
-    flagged.length ? `The rules raised ${flagged.length} finding(s), giving a score of ${score} out of 100. Higher means more risk signals.` : `No rule raised a finding, giving a score of ${score} out of 100.`,
-    ...flagged.slice(0, 4).map((f) => `${f.title}: ${f.explanation} Evidence: ${f.evidence}`),
-    ...(missing ? [`${missing} check(s) had no data. Missing data is not the same as passing.`] : []),
-    "This is an automated bytecode review, not an audit or a guarantee of safety.",
+    flagged.length ? `${flagged.length} warning sign(s) found. Risk score: ${score} out of 100. Higher means more risk.` : `No warning signs found. Risk score: ${score} out of 100.`,
+    ...flagged.slice(0, 4).map((f) => `${f.title}: ${f.explanation} What we found: ${f.evidence}`),
+    ...(missing ? [`${missing} check(s) could not be done. That is not the same as passing.`] : []),
+    "This is an automatic check, not a professional audit or a promise of safety.",
   ];
 }

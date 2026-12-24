@@ -37,10 +37,10 @@ export function readSession(header?: string) {
 export const auth = new Hono()
   .post("/challenge", rateLimit(), async (c) => {
     // A random secret differs between serverless instances, so sessions would fail at random.
-    if (process.env.VERCEL && !process.env.SESSION_SECRET) return c.json({ error: "Sign-in is not set up: SESSION_SECRET is missing." }, 503);
+    if (process.env.VERCEL && !process.env.SESSION_SECRET) return c.json({ error: "Sign-in is not available right now." }, 503);
     const { address } = await c.req.json().catch(() => ({ address: "" }));
     if (!isAddress(String(address))) return c.json({ error: "Invalid address." }, 400);
-    const message = `Sign in to GHOSTBYTE\nAddress: ${address}\nChain ID: 46630\nNonce: ${randomBytes(16).toString("hex")}\nThis signature does not send a transaction or cost gas.`;
+    const message = `Sign in to GHOSTBYTE\nAddress: ${address}\nNetwork: 46630\nOne-time code: ${randomBytes(16).toString("hex")}\nSigning is free and does not move any money.`;
     await saveChallenge(String(address).toLowerCase(), message, Date.now() + 5 * 60_000);
     return c.json({ message });
   })
@@ -48,9 +48,9 @@ export const auth = new Hono()
     const { address, signature } = await c.req.json().catch(() => ({ address: "", signature: "" }));
     const key = String(address).toLowerCase();
     const challenge = await takeChallenge(key);
-    if (!challenge || challenge.expires < Date.now()) return c.json({ error: "Challenge expired. Try again." }, 401);
+    if (!challenge || challenge.expires < Date.now()) return c.json({ error: "Sign-in took too long. Try again." }, 401);
     const valid = await verifyMessage({ address, message: challenge.message, signature }).catch(() => false);
-    if (!valid) return c.json({ error: "Signature does not match this address." }, 401);
+    if (!valid) return c.json({ error: "The signature does not match this wallet." }, 401);
     const expires = Date.now() + 60 * 60_000;
     const payload = Buffer.from(JSON.stringify({ address, expires })).toString("base64url");
     return c.json({ token: `${payload}.${sign(payload)}`, expires });

@@ -19,8 +19,8 @@ export async function tokenInfo(address: string) {
     return { address: token, symbol: symbol.slice(0, 20), decimals };
   } catch {
     const code = await reader().getCode({ address: token }).catch(() => { throw new Error("Could not reach the network. Try again."); });
-    if (!code || code === "0x") throw new Error("No contract at this address on Robinhood Chain Testnet.");
-    throw new Error("This contract is not an ERC-20 token.");
+    if (!code || code === "0x") throw new Error("There is no token at this address on Robinhood Chain Testnet.");
+    throw new Error("This address is not a token.");
   }
 }
 
@@ -36,7 +36,7 @@ export function useTx() {
     const clients = wallet.clients()!;
     const { request } = await clients.reader.simulateContract({ ...call, account: wallet.address! });
     const receipt = await clients.reader.waitForTransactionReceipt({ hash: await clients.wallet.writeContract({ ...request, ...(await feeCeiling(clients.reader)) } as typeof request), timeout: 120_000 });
-    if (receipt.status !== "success") throw new Error("The transaction reverted on-chain.");
+    if (receipt.status !== "success") throw new Error("The network rejected the transaction. Try again.");
     return receipt;
   }
 

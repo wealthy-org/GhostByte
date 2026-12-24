@@ -7,10 +7,10 @@ import { Logo } from "@ghostbyte/ui/logo";
 
 const STAGES = [
   { word: "Draft", title: "One sentence becomes a token", text: "The assistant fills name, symbol and supply. Every field stays yours to edit.", href: "/app/launch", cta: "Open Launch" },
-  { word: "Simulate", title: "Shape the supply first", text: "Preview allocation, vesting over 48 months and the gas estimate before anything exists.", href: "/app/simulator", cta: "Open Simulator" },
-  { word: "Inspect", title: "Read the permissions", text: "Bytecode and storage are checked at one block. Each flag comes with its evidence and limits.", href: "/app/scanner", cta: "Open AI Scanner" },
-  { word: "Sign", title: "Only you can deploy", text: "Your wallet signs. Keys never leave it, and the token has no owner and no mint.", href: "/app/launch", cta: "Review a launch" },
-  { word: "Watch", title: "Notice when things change", text: "Track owner, supply, code and pause state in the app or through Telegram.", href: "/app/alerts", cta: "Open Alerts" },
+  { word: "Simulate", title: "Shape the supply first", text: "Preview allocation, a 48 month unlock plan and the network fee before anything exists.", href: "/app/simulator", cta: "Open Simulator" },
+  { word: "Inspect", title: "Read the permissions", text: "The token code is checked automatically. Each warning says what was found and what it cannot tell.", href: "/app/scanner", cta: "Open AI Scanner" },
+  { word: "Sign", title: "Only you can create it", text: "Your wallet signs. Your keys never leave your wallet, and nobody can make more tokens.", href: "/app/launch", cta: "Review a launch" },
+  { word: "Watch", title: "Notice when things change", text: "Get told in the app or on Telegram when a token changes.", href: "/app/alerts", cta: "Open Alerts" },
 ];
 
 function Typing({ text }: { text: string }) {
@@ -35,7 +35,7 @@ function Orbit({ stage }: { stage: number }) {
   if (stage === 2) return (
     <>
       <div className="scanline z-10" />
-      {["No mint", "No blacklist", "No fees", "No proxy"].map((t, i) => (
+      {["No new tokens later", "No blacklist", "No fees", "Code cannot be swapped"].map((t, i) => (
         <motion.span key={t} initial={{ opacity: 0, x: i % 2 ? 30 : -30 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.3 + i * 0.3 }} className={`cut-sm absolute flex items-center gap-1.5 bg-line px-2.5 py-1.5 text-xs ${["left-0 top-6", "right-0 top-16", "left-0 bottom-16", "right-0 bottom-6"][i]}`}><Check className="size-3.5 text-neon" />{t}</motion.span>
       ))}
     </>

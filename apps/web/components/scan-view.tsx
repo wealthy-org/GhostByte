@@ -37,13 +37,13 @@ export function ScanForm({ run, loading, error }: { run: (a: string, b?: string)
     <Panel className="mb-5">
       <form className="grid gap-3 sm:grid-cols-[1fr_11rem_auto]" onSubmit={(e) => { e.preventDefault(); run(address.trim(), block.trim()); }}>
         <input aria-label="Token contract address" className="field font-mono" placeholder="Token contract address (0x...)" value={address} onChange={(e) => setAddress(e.target.value)} />
-        <input aria-label="Block number (optional)" className="field font-mono" placeholder="Block (optional)" inputMode="numeric" value={block} onChange={(e) => setBlock(e.target.value.replace(/\D/g, ""))} />
+        <input aria-label="Block number (optional, leave empty for now)" className="field font-mono" placeholder="Block (optional)" inputMode="numeric" value={block} onChange={(e) => setBlock(e.target.value.replace(/\D/g, ""))} />
         <Button type="submit" loading={loading} disabled={!address.trim()}><Search className="size-4" />Scan</Button>
       </form>
       <div className="mt-2 empty:hidden"><TokenPicker onPick={(picked) => { setAddress(picked); run(picked); }} /></div>
-      {samples.length > 0 && <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-mute">Try from the explorer:{samples.map((s) => <button key={s.address} onClick={() => { setAddress(s.address); run(s.address); }} className="border border-line px-2 py-1 transition hover:-translate-y-0.5 hover:border-neon hover:text-white">{s.symbol}</button>)}</div>}
+      {samples.length > 0 && <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-mute">Try one of these:{samples.map((s) => <button key={s.address} onClick={() => { setAddress(s.address); run(s.address); }} className="border border-line px-2 py-1 transition hover:-translate-y-0.5 hover:border-neon hover:text-white">{s.symbol}</button>)}</div>}
       {error && <p role="alert" className="mt-3 text-sm text-rose-400">{error}</p>}
-      {loading && <div className="relative mt-4 h-40 overflow-hidden border border-line"><div className="scanline" /><div className="grid-bg absolute inset-0" /><p className="absolute inset-0 grid place-items-center font-mono text-sm text-neon">Reading the contract from the chain. This can take a few seconds.</p></div>}
+      {loading && <div className="relative mt-4 h-40 overflow-hidden border border-line"><div className="scanline" /><div className="grid-bg absolute inset-0" /><p className="absolute inset-0 grid place-items-center font-mono text-sm text-neon">Checking the token. This can take a few seconds.</p></div>}
     </Panel>
   );
 }
@@ -75,11 +75,11 @@ export function FindingRow({ finding: f, index, idle = false }: { finding: Findi
     <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: index * 0.05 }} className="border border-line bg-panel transition-colors hover:border-neon/50">
       <button aria-expanded={open} onClick={() => setOpen(!open)} className="flex w-full items-center gap-3 p-3 text-left text-sm">
         <StatusIcon status={f.status} /><span className="flex-1 font-medium">{f.title}</span>
-        <span className={`border px-2 py-0.5 text-[11px] capitalize ${f.status === "flag" ? severity[f.severity] : severity.info}`}>{f.status === "flag" ? f.severity : f.status === "pass" ? "Passed" : idle ? "Not run" : "No data"}</span>
+        <span className={`border px-2 py-0.5 text-[11px] capitalize ${f.status === "flag" ? severity[f.severity] : severity.info}`}>{f.status === "flag" ? `${f.severity} risk` : f.status === "pass" ? "OK" : idle ? "Not run" : "No data"}</span>
         <motion.span animate={{ rotate: open ? 180 : 0 }}><ChevronDown className="size-4 text-mute" /></motion.span>
       </button>
       <AnimatePresence initial={false}>
-        {open && <motion.div initial={{ height: 0 }} animate={{ height: "auto" }} exit={{ height: 0 }} className="overflow-hidden"><div className="space-y-1.5 border-t border-line p-3 text-sm"><p>{f.explanation}</p><p className="font-mono text-xs break-all text-neon">Evidence: {f.evidence}</p><p className="text-xs text-mute">Limitation: {f.limitation}</p><p className="text-xs text-mute">Status: {f.status}. Score contribution: {f.weight}.</p></div></motion.div>}
+        {open && <motion.div initial={{ height: 0 }} animate={{ height: "auto" }} exit={{ height: 0 }} className="overflow-hidden"><div className="space-y-1.5 border-t border-line p-3 text-sm"><p>{f.explanation}</p><p className="font-mono text-xs break-all text-neon">What we found: {f.evidence}</p><p className="text-xs text-mute">What this cannot tell: {f.limitation}</p><p className="text-xs text-mute">{f.weight ? `Adds ${f.weight} points to the risk score.` : "Adds no points to the risk score."}</p></div></motion.div>}
       </AnimatePresence>
     </motion.div>
   );

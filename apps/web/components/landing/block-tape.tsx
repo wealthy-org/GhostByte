@@ -23,7 +23,7 @@ export function BlockTape() {
   return (
     <div className="relative border-y border-line bg-ink/80">
       <div className="mx-auto flex max-w-7xl items-center gap-4 overflow-hidden px-5 py-3">
-        <p className="shrink-0 font-mono text-xs text-mute"><span className={`mr-2 inline-block size-2 rounded-full ${failed ? "bg-rose-400" : "animate-pulse bg-neon"}`} />{failed ? "RPC unreachable" : "Live blocks"}<span className="block pl-4 text-[11px]">{gas ? `${gas} gwei` : "Connecting"}</span></p>
+        <p className="shrink-0 font-mono text-xs text-mute"><span className={`mr-2 inline-block size-2 rounded-full ${failed ? "bg-rose-400" : "animate-pulse bg-neon"}`} />{failed ? "Network unreachable" : "Live blocks"}<span className="block pl-4 text-[11px]">{gas ? `${gas} gwei` : "Connecting"}</span></p>
         <ol aria-label="Latest blocks seen" className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
           <AnimatePresence initial={false} mode="popLayout">
             {blocks.map((b, i) => (

@@ -11,7 +11,7 @@ import { reader, tokenInfo, useTx } from "./tx";
 const factoryAbi = communityFactory.abi as Abi;
 const poolAbi = stakingPool.abi as Abi;
 const govAbi = treasury.abi as Abi;
-const STATES = ["Voting", "Waiting for timelock", "Ready to execute", "Defeated", "Executed", "Expired"];
+const STATES = ["Voting open", "Passed, waiting 3 days", "Ready to carry out", "Did not pass", "Done", "Expired"];
 
 type Community = { id: number; creator: Address; token: Address; pool: Address; treasury: Address; symbol: string };
 type Detail = {
@@ -101,7 +101,7 @@ function Manage({ community: c }: { community: Community }) {
           <Field label="Amount"><input inputMode="decimal" {...field("stake")} /></Field>
           {button("stake", "Stake", async () => { const v = units(form.stake); await approve(c.token, c.pool, v); await send({ address: c.pool, abi: poolAbi, functionName: "stake", args: [v] }); })}
           {button("unstake", "Unstake", () => send({ address: c.pool, abi: poolAbi, functionName: "unstake", args: [units(form.stake)] }), !d.staked)}
-          {button("claim", `Claim ${show(d.earned)}`, () => send({ address: c.pool, abi: poolAbi, functionName: "claim" }), !d.earned)}
+          {button("claim", `Collect reward ${show(d.earned)}`, () => send({ address: c.pool, abi: poolAbi, functionName: "claim" }), !d.earned)}
         </div>
         {address === c.creator && <div className="mt-4 flex flex-wrap items-end gap-3 border-t border-line pt-3">
           <Field label="Add rewards"><input inputMode="decimal" {...field("reward")} /></Field>
@@ -111,8 +111,8 @@ function Manage({ community: c }: { community: Community }) {
         {address !== c.creator && <p className="mt-3 text-xs text-mute">Only the community creator can add rewards.</p>}
       </Panel>
       <Panel>
-        <h3 className="mb-1 flex items-center gap-2 font-bold"><Landmark className="size-4 text-neon" />Treasury</h3>
-        <p className="mb-3 text-xs text-mute">Holds {show(d.treasuryToken)} and {formatEther(d.treasuryEth)} ETH at <a className="underline" href={`${EXPLORER}/address/${c.treasury}`} target="_blank" rel="noreferrer">{short(c.treasury)}</a>. Deposits can leave only through a passed vote.</p>
+        <h3 className="mb-1 flex items-center gap-2 font-bold"><Landmark className="size-4 text-neon" />Community fund</h3>
+        <p className="mb-3 text-xs text-mute">Holds {show(d.treasuryToken)} and {formatEther(d.treasuryEth)} ETH at <a className="underline" href={`${EXPLORER}/address/${c.treasury}`} target="_blank" rel="noreferrer">{short(c.treasury)}</a>. Money can only leave after a vote passes.</p>
         {((alone && byCreator) || heldShare > 50) && <p className="mb-3 text-sm text-amber-200">The creator can pass votes alone and move up to 10% of this treasury every 7 days. Only donate what you are willing to lose.</p>}
         {alone && !byCreator && <p className="mb-3 text-sm text-amber-200">One wallet can pass votes alone and move up to 10% of this treasury every 7 days. Only donate what you are willing to lose.</p>}
         <div className="flex flex-wrap items-end gap-3">
@@ -121,8 +121,8 @@ function Manage({ community: c }: { community: Community }) {
         </div>
       </Panel>
       <Panel>
-        <h3 className="mb-1 flex items-center gap-2 font-bold"><Vote className="size-4 text-neon" />Governance</h3>
-        <p className="mb-3 text-xs text-mute">Proposing needs 1% of the stake. Voting lasts 3 days and needs 4% of total supply to take part. A passed proposal waits 3 days, then can be executed within 14 days. One execution may move at most 10% of a balance, at most once every 7 days.</p>
+        <h3 className="mb-1 flex items-center gap-2 font-bold"><Vote className="size-4 text-neon" />Voting</h3>
+        <p className="mb-3 text-xs text-mute">To make a proposal you need 1% of all staked tokens. Voting lasts 3 days, and the votes cast must add up to at least 4% of all tokens. If it passes, there is a 3 day wait, then you have 14 days to carry it out. Each time, at most 10% of the fund can be sent, and only once every 7 days.</p>
         <div className="grid gap-3 sm:grid-cols-[1fr_8rem_8rem]">
           <Field label="Send to"><input placeholder="0x..." {...field("to")} /></Field>
           <Field label="Amount"><input inputMode="decimal" {...field("amount")} /></Field>
@@ -139,11 +139,11 @@ function Manage({ community: c }: { community: Community }) {
         {d.proposals.map((p) => (
           <div key={p.id} className="mt-3 border-t border-line pt-3 text-sm">
             <p className="font-semibold break-words">#{p.id} {p.description}</p>
-            <p className="text-xs text-mute">Send {p.asset === zeroAddress ? `${formatEther(p.amount)} ETH` : p.asset.toLowerCase() === c.token.toLowerCase() ? show(p.amount) : `${p.amount} raw units of ${p.asset}`} to <span className="font-mono break-all">{p.to}</span></p>
-            <p className="text-xs text-mute">{STATES[p.state]}. For {amountText(p.forVotes, d.decimals)}, against {amountText(p.againstVotes, d.decimals)}, quorum {amountText(p.quorum, d.decimals)}. Voting ends {new Date(Number(p.deadline) * 1000).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })}.</p>
+            <p className="text-xs text-mute">Send {p.asset === zeroAddress ? `${formatEther(p.amount)} ETH` : p.asset.toLowerCase() === c.token.toLowerCase() ? show(p.amount) : `${p.amount} units of another token (${p.asset})`} to <span className="font-mono break-all">{p.to}</span></p>
+            <p className="text-xs text-mute">{STATES[p.state]}. For {amountText(p.forVotes, d.decimals)}, against {amountText(p.againstVotes, d.decimals)}, minimum votes needed {amountText(p.quorum, d.decimals)}. Voting ends {new Date(Number(p.deadline) * 1000).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })}.</p>
             <div className="mt-2 flex gap-3">
-              {p.state === 0 && !p.voted && <>{button(`y${p.id}`, "Vote for", () => send({ address: c.treasury, abi: govAbi, functionName: "vote", args: [BigInt(p.id), true] }))}{button(`n${p.id}`, "Vote against", () => send({ address: c.treasury, abi: govAbi, functionName: "vote", args: [BigInt(p.id), false] }))}</>}
-              {p.state === 2 && button(`x${p.id}`, "Execute", () => send({ address: c.treasury, abi: govAbi, functionName: "execute", args: [BigInt(p.id)] }))}
+              {p.state === 0 && !p.voted && <>{button(`y${p.id}`, "Vote yes", () => send({ address: c.treasury, abi: govAbi, functionName: "vote", args: [BigInt(p.id), true] }))}{button(`n${p.id}`, "Vote no", () => send({ address: c.treasury, abi: govAbi, functionName: "vote", args: [BigInt(p.id), false] }))}</>}
+              {p.state === 2 && button(`x${p.id}`, "Carry out", () => send({ address: c.treasury, abi: govAbi, functionName: "execute", args: [BigInt(p.id)] }))}
             </div>
           </div>
         ))}
@@ -159,14 +159,14 @@ export function Communities() {
   const { busy, send, run } = useTx();
   const load = useCallback(() => (COMMUNITY_ADDRESS ? listCommunities().then(setList).catch(() => setList([])) : Promise.resolve()), []);
   useEffect(() => { load(); }, [load]);
-  if (!COMMUNITY_ADDRESS) return <Panel><p className="text-sm text-mute">Staking, treasury and governance are not deployed yet.</p></Panel>;
+  if (!COMMUNITY_ADDRESS) return <Panel><p className="text-sm text-mute">Staking and voting are not available yet.</p></Panel>;
   const current = list?.find((c) => c.id === selected);
 
   return (
     <div className="grid gap-4">
       <Panel>
         <h3 className="mb-1 font-bold">Communities</h3>
-        <p className="mb-3 text-xs text-mute">Experimental and unaudited. A community is a staking pool plus a treasury for one token. Anyone can create one for any token, so check the creator before you deposit. The contracts are not audited.</p>
+        <p className="mb-3 text-xs text-mute">A community is a place to stake one token and share a fund that members vote on. Anyone can create one for any token, so check who created it before you put tokens in. Experimental, not professionally audited.</p>
         <div className="flex flex-wrap items-end gap-3">
           <div className="min-w-0 flex-1"><Field label="Token address"><input className="field font-mono" placeholder="0x..." value={token} onChange={(e) => setToken(e.target.value)} /></Field></div>
           <TokenPicker onPick={setToken} />

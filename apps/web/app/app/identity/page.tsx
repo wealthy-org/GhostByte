@@ -12,7 +12,7 @@ export default function Identity() {
   const progress = useProgress();
   const a = progress.activity;
   const remove = async () => {
-    if (!confirm("Delete your server account data and Telegram watchlist?")) return;
+    if (!confirm("Delete your saved account data and Telegram watch list?")) return;
     await api("/api/progress/delete", {});
     await progress.refresh();
   };
@@ -26,7 +26,7 @@ export default function Identity() {
   ];
   return (
     <>
-      <PageHeader icon={Fingerprint} title="Ghost ID" text="Optional profile. It is not a verified identity and ignores balances. A wallet signature proves control of an address, not who you are." />
+      <PageHeader icon={Fingerprint} title="Ghost ID" text="An optional profile with badges. It does not check who you are and does not look at your money." />
       <Panel className="mb-4">
         {address ? (
           <div className="flex flex-wrap items-center gap-4">
@@ -37,7 +37,7 @@ export default function Identity() {
       </Panel>
       <AccountBar progress={progress} />
       <div className="grid gap-3 sm:grid-cols-4">{badges.map(({ name, rule, icon: Icon, on }) => <motion.div key={name} whileHover={{ y: -6 }}><Panel className="h-full text-center"><div className={on ? "" : "opacity-50"}><span className={`hex mx-auto grid size-16 place-items-center ${on ? "bg-neon text-ink" : "bg-line text-mute"}`}><Icon className="size-7" /></span><h3 className="mt-3 font-bold">{name}</h3><p className="text-xs text-mute">{rule}</p></div></Panel></motion.div>)}</div>
-      <p className="mt-6 flex flex-wrap items-center gap-2 text-xs text-mute"><Award className="size-4" />{progress.verified ? <>Badges come from your server account.<button className="underline" onClick={remove}>Delete server data</button></> : <>Badges come from actions recorded locally.</>}<button className="underline" onClick={() => { if (confirm("Reset local activity and badges?")) write<Activity>("activity", NO_ACTIVITY, () => ({})); }}>Reset local</button></p>
+      <p className="mt-6 flex flex-wrap items-center gap-2 text-xs text-mute"><Award className="size-4" />{progress.verified ? <>Badges are saved to your account.<button className="underline" onClick={remove}>Delete saved data</button></> : <>Badges are saved in this browser only.</>}<button className="underline" onClick={() => { if (confirm("Reset this browser activity and badges?")) write<Activity>("activity", NO_ACTIVITY, () => ({})); }}>Reset this browser</button></p>
     </>
   );
 }

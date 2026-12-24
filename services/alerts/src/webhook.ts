@@ -3,7 +3,7 @@ import type { Telegram } from "./telegram";
 
 export type Update = { message?: { text?: string; date?: number; chat?: { id?: number; type?: string } } };
 
-const HELP = "GHOSTBYTE alerts.\n/status: what is being watched\n/stop: disconnect\nTo connect, open the Alerts page on the site and press Connect Telegram.";
+const HELP = "GHOSTBYTE alerts.\n/status: see which tokens are watched\n/stop: turn alerts off\nTo connect, open the Alerts page on the site and press Connect Telegram.";
 
 /** Answers one message as soon as Telegram delivers it. */
 export async function handleUpdate(store: Store, telegram: Telegram, update: Update) {

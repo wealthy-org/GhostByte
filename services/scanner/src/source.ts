@@ -2,11 +2,11 @@
 export type SourceNote = { title: string; detail: string };
 
 const PATTERNS: [string, RegExp][] = [
-  ["Uses tx.origin", /\btx\.origin\b/],
-  ["Uses delegatecall", /\.delegatecall\s*[({]/],
+  ["Checks who started the transaction", /\btx\.origin\b/],
+  ["Runs code from elsewhere", /\.delegatecall\s*[({]/],
   ["Can self-destruct", /\bselfdestruct\s*\(/],
-  ["Contains inline assembly", /\bassembly\s*(\([^)]*\)\s*)?\{/],
-  ["Makes low-level calls", /\.call\s*[({]/],
+  ["Uses low-level code", /\bassembly\s*(\([^)]*\)\s*)?\{/],
+  ["Calls other contracts directly", /\.call\s*[({]/],
 ];
 
 /** Removes comments and string contents, so words inside them do not count. */
@@ -27,7 +27,7 @@ export function reviewSource(files: { path: string; code: string }[]): SourceNot
   }
   const list = [...privileged];
   return [
-    ...(list.length ? [{ title: `${list.length} restricted function(s)`, detail: list.slice(0, 25).join(", ") + (list.length > 25 ? ", ..." : "") }] : []),
+    ...(list.length ? [{ title: `${list.length} action(s) only certain wallets can use`, detail: list.slice(0, 25).join(", ") + (list.length > 25 ? ", ..." : "") }] : []),
     ...[...found].map(([title, paths]) => ({ title, detail: `In ${[...paths].slice(0, 4).join(", ")}` })),
   ];
 }

@@ -33,7 +33,7 @@ export default function Privacy() {
           "No advertising or analytics tracker is added by this application.",
         ] },
         { title: "Your choices", body: [
-          "Delete my server data on the Alerts page, or Delete server data on Ghost ID, removes your progress, watchlist, Telegram connection and pending sign-in challenges.",
+          "Deleting your saved data on the Alerts page or on Ghost ID removes your progress, watchlist, Telegram connection and pending sign-in challenges.",
           "Sending /stop to the bot disconnects Telegram on the next check.",
           "Blockchain transactions and contract data are public and permanent. Nobody can delete them.",
           "For other requests, contact the maintainers through the project's repository.",

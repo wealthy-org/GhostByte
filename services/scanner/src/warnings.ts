@@ -18,7 +18,7 @@ export function warningsFor({ address, name, symbol, topHolders, pooledWeth }: I
   const out: string[] = [];
   const top = topHolders.find((h) => !/^0x0{36}(0000|dead)$/i.test(h.address));
   if (top && top.share > 50) out.push(`One address holds ${top.share}% of the supply.`);
-  if (pooledWeth === 0) out.push("No WETH pool was found on the checked DEXs, so there may be no way to sell.");
+  if (pooledWeth === 0) out.push("No trading pool was found on the exchanges we checked, so you may not be able to sell.");
   if (!KNOWN.has(address.toLowerCase()) && FAMOUS.test(`${name ?? ""} ${symbol ?? ""}`)) out.push("The name or symbol matches a well-known asset. Anyone can choose any name, so check the address.");
   return out;
 }

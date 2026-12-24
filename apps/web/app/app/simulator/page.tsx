@@ -37,7 +37,7 @@ export default function Simulator() {
 
   return (
     <>
-      <PageHeader icon={SlidersHorizontal} title="Ghost Simulator" text="Preview distribution and unlock schedules. This is planning only: the token contract does not enforce vesting, and nothing here predicts price." />
+      <PageHeader icon={SlidersHorizontal} title="Ghost Simulator" text="Plan who gets your tokens and when. This is only a plan: nothing is locked until you lock it below, and it says nothing about price." />
       <div className="grid gap-4 lg:grid-cols-[1fr_18rem]">
         <Panel>
           <div className="space-y-5">
@@ -72,13 +72,13 @@ export default function Simulator() {
         <p className="text-sm">Month {month}: <span className="font-mono text-neon">{unlocked.toFixed(1)}%</span> unlocked, about <span className="font-mono">{Math.round((Number(supply || 0) * unlocked) / 100).toLocaleString("en-US")}</span> tokens.</p>
       </Panel>
       <Panel className="mt-4">
-        <h2 className="mb-1 font-bold">Lock this schedule on-chain</h2>
-        <p className="mb-3 text-xs text-mute">Uses the vesting vault. Amounts come from the total supply below and your percentages. Fill in a wallet for each share you want to lock.</p>
+        <h2 className="mb-1 font-bold">Lock these amounts for real</h2>
+        <p className="mb-3 text-xs text-mute">Amounts come from the total supply below and your percentages. Fill in a wallet for each share you want to lock.</p>
         {valid ? <LockForm preset={list.map((a) => ({ label: a.label, beneficiary: "", amount: String(Math.floor((Number(supply || 0) * a.percent) / 100)), cliff: a.cliff, vesting: a.vesting }))} /> : <p className="text-sm text-rose-400">Allocation must add up to 100% first.</p>}
       </Panel>
       <Panel className="mt-4">
-        <h2 className="mb-3 flex items-center gap-2 font-bold"><Fuel className="size-5 text-neon" />Deployment gas</h2>
-        <div className="flex flex-wrap items-end gap-3"><Field label="Total supply"><input className="field font-mono" value={supply} onChange={(e) => { setSupply(e.target.value.replace(/\D/g, "").slice(0, 15)); setGas(null); }} /></Field><Button loading={busy} onClick={estimate}>Estimate now</Button></div>
+        <h2 className="mb-3 flex items-center gap-2 font-bold"><Fuel className="size-5 text-neon" />Fee to create the token</h2>
+        <div className="flex flex-wrap items-end gap-3"><Field label="Total supply"><input className="field font-mono" value={supply} onChange={(e) => { setSupply(e.target.value.replace(/\D/g, "").slice(0, 15)); setGas(null); }} /></Field><Button loading={busy} onClick={estimate}>Estimate fee</Button></div>
         {gas && <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="mt-4 text-sm"><p className="font-display text-2xl font-bold text-neon">{Number(gas.costEth).toFixed(7)} ETH</p><p className="text-mute">{Number(gas.gas).toLocaleString("en-US")} gas at block {gas.blockNumber}</p>{gas.assumptions.map((a) => <p key={a} className="text-xs text-mute">{a}</p>)}</motion.div>}
       </Panel>
     </>
