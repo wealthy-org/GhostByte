@@ -33,7 +33,7 @@ export default function Explore() {
   const shown = (items ?? []).filter((t) => (filter === "lock" ? !!t.locked : filter === "pool" ? !!t.weth : true));
   return (
     <>
-      <PageHeader icon={Compass} title="Explore" text="Tokens created with GHOSTBYTE, newest first. Testnet: anyone can launch, and a listing is not an endorsement." />
+      <PageHeader icon={Compass} title="Explore" text="Tokens created with GHOSTBYTE, newest first. Anyone can launch a token, and a listing is not an endorsement." />
       <div className="mb-4 flex flex-wrap gap-3">
         {([["all", "Newest"], ["lock", "Has lock"], ["pool", "Has pool"]] as const).map(([id, label]) => <Button key={id} variant={filter === id ? "solid" : "ghost"} onClick={() => setFilter(id)}>{label}</Button>)}
       </div>

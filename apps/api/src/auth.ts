@@ -2,6 +2,7 @@ import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { Hono } from "hono";
 import { isAddress, verifyMessage } from "viem";
 import { getStore } from "@ghostbyte/db";
+import { CHAIN_ID } from "@ghostbyte/shared/chain";
 import { rateLimit } from "./limit";
 
 const secret = process.env.SESSION_SECRET || randomBytes(32).toString("hex");
@@ -40,7 +41,7 @@ export const auth = new Hono()
     if (process.env.VERCEL && !process.env.SESSION_SECRET) return c.json({ error: "Sign-in is not available right now." }, 503);
     const { address } = await c.req.json().catch(() => ({ address: "" }));
     if (!isAddress(String(address))) return c.json({ error: "Invalid address." }, 400);
-    const message = `Sign in to GHOSTBYTE\nAddress: ${address}\nNetwork: 46630\nOne-time code: ${randomBytes(16).toString("hex")}\nSigning is free and does not move any money.`;
+    const message = `Sign in to GHOSTBYTE\nAddress: ${address}\nNetwork: ${CHAIN_ID}\nOne-time code: ${randomBytes(16).toString("hex")}\nSigning is free and does not move any money.`;
     await saveChallenge(String(address).toLowerCase(), message, Date.now() + 5 * 60_000);
     return c.json({ message });
   })

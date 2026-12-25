@@ -31,7 +31,7 @@ test("launch a token, see it on the dashboard and scan it", async ({ page }) => 
   await expect(page.getByText("GHOSTBYTE contract 0x5FbD")).toBeVisible();
   await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Create token" }).click();
-  await expect(page.getByRole("heading", { name: "End To End (E2E) is live on testnet" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "End To End (E2E) is live on Robinhood Chain" })).toBeVisible();
 
   // Client-side navigation keeps the connected wallet.
   await page.getByRole("link", { name: "Dashboard" }).first().click();

@@ -27,7 +27,7 @@ export default async function TokenPage({ params }: Props) {
   const supply = BigInt(r.token.totalSupply ?? "0");
   return (
     <div className="space-y-4">
-      <p className="text-xs text-amber-200">Testnet · anyone can launch a token. A listing is not an endorsement.</p>
+      <p className="text-xs text-amber-200">Anyone can launch a token. A listing is not an endorsement.</p>
       <Panel>
         <div className="flex flex-wrap items-center gap-4">
           <TokenIcon address={t.address} image={logo} />
@@ -44,7 +44,7 @@ export default async function TokenPage({ params }: Props) {
         {info && <p className="mt-3 text-sm break-all">Project info from the creator, not checked by GHOSTBYTE: {info.startsWith("https://") ? <a className="underline" href={info} target="_blank" rel="noreferrer nofollow">{info}</a> : <span className="font-mono">{info}</span>}</p>}
         <div className="mt-4 flex flex-wrap gap-3">
           <Button href={`/app/scanner?address=${t.address}`}>Scan it</Button>
-          <ShareButton path={`/token/${t.address}`} card={`token/${t.address}`} text={`${r.token.symbol} on Robinhood Chain testnet. Rule check, not an audit.`} />
+          <ShareButton path={`/token/${t.address}`} card={`token/${t.address}`} text={`${r.token.symbol} on Robinhood Chain. Rule check, not an audit.`} />
         </div>
       </Panel>
       <Panel>

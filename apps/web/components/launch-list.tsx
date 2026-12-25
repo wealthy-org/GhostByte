@@ -37,7 +37,7 @@ export function LaunchList() {
       <h2 id="launches-title" className="mb-4 text-lg font-bold">Your launches {(address || list.length > 0) && <span className="text-neon">{list.length}</span>}</h2>
       <Panel>
         {!list.length ? (
-          <Empty icon={Rocket} title={address ? "No launches yet" : "Connect a wallet to see your launches"}><p className="mb-4">{address ? "Your testnet tokens will appear here after you deploy them." : "Without a wallet, only launches saved on this device are listed."}</p><Button href="/app/launch">Launch a token</Button></Empty>
+          <Empty icon={Rocket} title={address ? "No launches yet" : "Connect a wallet to see your launches"}><p className="mb-4">{address ? "Your tokens will appear here after you deploy them." : "Without a wallet, only launches saved on this device are listed."}</p><Button href="/app/launch">Launch a token</Button></Empty>
         ) : (
           <ul>
             <AnimatePresence initial={false}>

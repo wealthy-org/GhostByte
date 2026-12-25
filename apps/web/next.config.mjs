@@ -7,7 +7,7 @@ const root = fileURLToPath(new URL("../..", import.meta.url));
 const apiUrl = process.env.API_URL || (process.env.VERCEL ? null : "http://127.0.0.1:4000");
 
 const dev = process.env.NODE_ENV !== "production";
-const rpc = new URL(process.env.NEXT_PUBLIC_RPC_URL || "https://rpc.testnet.chain.robinhood.com").origin;
+const rpc = new URL(process.env.NEXT_PUBLIC_RPC_URL || "https://rpc.mainnet.chain.robinhood.com").origin;
 // Set ALLOW_FRAMING=1 only for a preview tool that shows the site inside a frame.
 const framing = !dev && !process.env.ALLOW_FRAMING;
 // Next.js needs inline scripts without a per-request nonce, so script-src allows them.

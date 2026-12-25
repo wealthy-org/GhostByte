@@ -5,14 +5,14 @@ import Link from "next/link";
 import { RobinhoodLogo } from "@/components/brands";
 import { Wordmark } from "@ghostbyte/ui/logo";
 import { MODULES } from "@/components/modules";
-import { EXPLORER, FAUCET } from "@ghostbyte/shared/chain";
+import { EXPLORER } from "@ghostbyte/shared/chain";
 
 const COLUMNS = [
   { title: "Build", items: MODULES.filter((m) => ["Launch", "Simulator", "Blocks"].includes(m.label)) },
   { title: "Protect", items: MODULES.filter((m) => ["AI Scanner", "Shield", "Radar", "Alerts"].includes(m.label)) },
   { title: "Community", items: MODULES.filter((m) => ["Dashboard", "Missions", "Ghost ID", "Academy"].includes(m.label)) },
 ];
-const RESOURCES = [["Documentation", "/docs"], ["Testnet faucet", FAUCET], ["Block explorer", EXPLORER], ["Chain documentation", "https://docs.robinhood.com/chain/"]];
+const RESOURCES = [["Documentation", "/docs"], ["Block explorer", EXPLORER], ["Chain documentation", "https://docs.robinhood.com/chain/"], ["Bridge ETH to Robinhood Chain", "https://docs.robinhood.com/chain/bridging"]];
 const link = "inline-block text-sm text-mute transition hover:translate-x-1 hover:text-neon";
 
 export function Footer() {
@@ -22,7 +22,7 @@ export function Footer() {
         <div>
           <Wordmark />
           <p className="mt-4 max-w-xs text-sm text-mute">Create tokens and check them for warning signs.</p>
-          <p className="mt-4 inline-flex items-center gap-2 border border-line px-3 py-1.5 text-xs"><RobinhoodLogo size={16} />Testnet only</p>
+          <p className="mt-4 inline-flex items-center gap-2 border border-line px-3 py-1.5 text-xs"><RobinhoodLogo size={16} />Robinhood Chain mainnet</p>
         </div>
         {COLUMNS.map((c) => <nav key={c.title} aria-label={c.title}><h3 className="mb-4 font-bold">{c.title}</h3><ul className="space-y-2.5">{c.items.map((m) => <li key={m.href}><Link href={m.href} className={link}>{m.label}</Link></li>)}</ul></nav>)}
         <nav aria-label="Resources"><h3 className="mb-4 font-bold">Resources</h3><ul className="space-y-2.5">{RESOURCES.map(([label, href]) => <li key={label}>{href.startsWith("/") ? <Link href={href} className={link}>{label}</Link> : <a href={href} target="_blank" rel="noreferrer" className={`${link} !inline-flex items-center gap-1.5`}>{label}<ExternalLink className="size-3" /></a>}</li>)}</ul></nav>

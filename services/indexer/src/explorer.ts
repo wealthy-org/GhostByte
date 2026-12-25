@@ -1,4 +1,4 @@
-import { EXPLORER } from "@ghostbyte/shared/chain";
+import { explorerApiUrl } from "@ghostbyte/shared/chain";
 
 const PAGE_KEYS = ["contract_address_hash", "fiat_value", "holders_count", "is_name_null", "market_cap", "name", "items_count", "value"];
 
@@ -15,7 +15,7 @@ export function pageQuery(cursor?: string) {
 
 /** One page of ERC-20 tokens as indexed by the Blockscout explorer. */
 export async function readExplorerTokens(cursor?: string) {
-  const res = await fetch(`${EXPLORER}/api/v2/tokens?${pageQuery(cursor)}`, { signal: AbortSignal.timeout(9000), redirect: "error" });
+  const res = await fetch(explorerApiUrl(`/tokens?${pageQuery(cursor)}`), { signal: AbortSignal.timeout(9000), redirect: "error" });
   if (!res.ok) throw new Error("Explorer unavailable");
   const data = (await res.json()) as {
     items: { address_hash: string; name: string | null; symbol: string | null; holders_count: string | null }[];
@@ -35,7 +35,7 @@ export async function readLogs(address: string, maxPages = 10): Promise<{ items:
   let next: Record<string, string | number> | null = null;
   for (let page = 0; page < maxPages; page++) {
     const query: string = next ? `?${new URLSearchParams(Object.entries(next).map(([k, v]) => [k, String(v)]))}` : "";
-    const res = await fetch(`${EXPLORER}/api/v2/addresses/${address}/logs${query}`, { signal: AbortSignal.timeout(9000), redirect: "error", cache: "no-store" });
+    const res = await fetch(explorerApiUrl(`/addresses/${address}/logs${query}`), { signal: AbortSignal.timeout(9000), redirect: "error", cache: "no-store" });
     if (!res.ok) throw new Error("Explorer unavailable");
     const data = (await res.json()) as { items: ExplorerLog[]; next_page_params: Record<string, string | number> | null };
     items.push(...data.items);

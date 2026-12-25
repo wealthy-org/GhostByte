@@ -67,9 +67,9 @@ export default function RadarPage() {
 
   return (
     <>
-      <PageHeader icon={RadarIcon} title="Ghost Radar" text="Trading figures come from other exchanges on the testnet. Many tokens here were made by other people. Being listed does not mean a token is recommended." />
+      <PageHeader icon={RadarIcon} title="Ghost Radar" text="Trading figures come from exchanges on Robinhood Chain. Many tokens here were made by other people. Being listed does not mean a token is recommended." />
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <div className="flex border border-line p-1">{([["network", "All testnet tokens"], ["launches", "GHOSTBYTE launches"]] as const).map(([id, l]) => <button key={id} onClick={() => setTab(id)} className={`relative px-3 py-1.5 text-sm ${tab === id ? "text-ink" : "text-mute"}`}>{tab === id && <motion.span layoutId="radar-tab" className="cut-sm absolute inset-0 bg-neon" />}<span className="relative font-medium">{l}</span></button>)}</div>
+        <div className="flex border border-line p-1">{([["network", "All network tokens"], ["launches", "GHOSTBYTE launches"]] as const).map(([id, l]) => <button key={id} onClick={() => setTab(id)} className={`relative px-3 py-1.5 text-sm ${tab === id ? "text-ink" : "text-mute"}`}>{tab === id && <motion.span layoutId="radar-tab" className="cut-sm absolute inset-0 bg-neon" />}<span className="relative font-medium">{l}</span></button>)}</div>
         <input aria-label="Filter tokens" className="field !w-52" placeholder="Filter by name or address" value={query} onChange={(e) => { setQuery(e.target.value); setPage(0); }} />
         {tab === "launches" && <select aria-label="Age" className="field !w-40" value={age} onChange={(e) => { setAge(e.target.value); setPage(0); }}><option value="all">Any age</option><option value="24">Last 24 hours</option><option value="168">Last 7 days</option></select>}
         {tab === "launches" && <select aria-label="Status" className="field !w-40" value={status} onChange={(e) => { setStatus(e.target.value); setPage(0); }}><option value="all">Any status</option><option value="confirmed">Confirmed</option><option value="pending">Pending</option></select>}

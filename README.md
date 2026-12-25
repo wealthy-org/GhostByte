@@ -2,16 +2,18 @@
 
 # GHOSTBYTE V2
 
-Non-custodial token launch and on-chain risk analysis for Robinhood Chain Testnet (chain ID 46630). Pre-launch build, not audited.
+Non-custodial token launch and on-chain risk analysis for Robinhood Chain mainnet (chain ID 4663). Pre-launch build, not audited, and it handles real ETH.
+
+**Network:** chain ID `4663` · RPC `https://rpc.mainnet.chain.robinhood.com` · explorer [robinhoodchain.blockscout.com](https://robinhoodchain.blockscout.com). See [the mainnet runbook](docs/mainnet-migration.md).
 
 **Live demo:** https://ghostbyte-v2.vercel.app<br>
-**Token factory:** [`0xC7682B41cD10355D54394934130C650417294E17`](https://explorer.testnet.chain.robinhood.com/address/0xC7682B41cD10355D54394934130C650417294E17) (source verified)
+**Token factory:** not deployed yet. Run `CONFIRM_MAINNET=yes pnpm contracts:deploy` to deploy it, then commit `contracts/deployments/4663.json`. Until then the app deploys tokens from the user's own wallet.
 
 GHOSTBYTE lets you launch a fixed-supply ERC-20 from your own wallet and check what any token contract can do before you trust it.
 
 - **Launch:** describe a token, review the fields, sign. The token has no owner, no mint and no transfer tax.
 - **Scan:** bytecode and storage checks at one block, each flag with its evidence and limits, plus pooled liquidity.
-- **Build:** vesting, staking, a voted treasury and on-chain logos for any testnet token.
+- **Build:** vesting, staking, a voted treasury and on-chain logos for any token on Robinhood Chain.
 - **Watch:** Telegram alerts for owner, supply, code and pause changes, and large transfers.
 - **Explain:** plain-language reports by an AI model, with fixed rules as the fallback and as the only source of the score.
 
@@ -37,9 +39,9 @@ pnpm dev                 # web on :3000, API on :4000
 | `pnpm typecheck` | TypeScript checks |
 | `pnpm build && pnpm start` | Production build and run |
 | `pnpm contracts:compile` | Regenerate ABI and bytecode |
-| `pnpm contracts:deploy` | Deploy the factory (needs `DEPLOYER_PRIVATE_KEY`) |
-| `pnpm contracts:deploy-modules` | Deploy vesting, logo and community contracts |
-| `pnpm contracts:verify` | Verify the factory source on the explorer |
+| `pnpm contracts:deploy` | Deploy the factory on mainnet (needs `DEPLOYER_PRIVATE_KEY` and `CONFIRM_MAINNET=yes`) |
+| `pnpm contracts:deploy-modules` | Deploy vesting, logo and community contracts on mainnet (needs `CONFIRM_MAINNET=yes`) |
+| `pnpm contracts:verify` | Publish the factory source on the explorer |
 | `pnpm alerts:worker` | Watch addresses from `WATCH_ADDRESSES` |
 | `pnpm test:e2e` | Browser tests on a local chain (first run `pnpm exec playwright install chromium`; run `pnpm build` again afterwards) |
 

@@ -33,7 +33,7 @@ export function BlockTape() {
             ))}
           </AnimatePresence>
         </ol>
-        <p className="hidden shrink-0 font-mono text-xs text-mute sm:block">Chain 46630</p>
+        <p className="hidden shrink-0 font-mono text-xs text-mute sm:block">Chain 4663</p>
       </div>
     </div>
   );

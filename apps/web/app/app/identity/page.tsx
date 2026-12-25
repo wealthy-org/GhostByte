@@ -22,7 +22,7 @@ export default function Identity() {
     { name: "Scout", rule: "Run 1 scan", icon: ScanSearch, on: !!a.scan },
     { name: "Guardian", rule: "Review 3 Shield reports", icon: ShieldCheck, on: (a.shield ?? 0) >= 3 },
     { name: "Scholar", rule: "Pass every lesson", icon: BookOpen, on: (a.lessons?.length ?? 0) >= 4 },
-    { name: "Builder", rule: "Launch 1 testnet token", icon: Rocket, on: !!a.launch },
+    { name: "Builder", rule: "Launch 1 token", icon: Rocket, on: !!a.launch },
   ];
   return (
     <>

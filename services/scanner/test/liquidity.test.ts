@@ -5,7 +5,8 @@ import { readVolume } from "../src/volume";
 import { reviewSource } from "../src/source";
 import { warningsFor } from "../src/warnings";
 
-const token = "0x5884aD2f920c162CFBbACc88C9C51AA75eC09E02";
+// Amazon • Robinhood Token on Robinhood Chain mainnet, and a pool address used as a stand-in.
+const token = "0x12f190a9F9d7D37a250758b26824B97CE941bF54";
 const pool = "0x52Da6b2ea089D0FB2054b057a88D8Aa516Cb54C3";
 type Call = { functionName: string; address: Address; args: unknown[] };
 
@@ -14,16 +15,20 @@ const dex = (main: "ok" | "failed") => ({
     if (c.functionName === "balanceOf") return c.address === token ? 500n * 10n ** 18n : 2n * 10n ** 18n;
     const isMain = c.address === VENUES[0]!.factory;
     if (isMain && main === "failed") return { status: "failure" };
-    return { status: "success", result: isMain && c.args[2] === 3000 ? pool : zeroAddress };
+    return { status: "success", result: isMain ? pool : zeroAddress };
   }),
 }) as unknown as PublicClient;
 
 describe("liquidity", () => {
+  it("reads the mainnet exchanges, which are Uniswap V2 and Aerodrome Slipstream", () => {
+    expect(VENUES.map((v) => v.name)).toEqual(["Uniswap V2", "Aerodrome Slipstream"]);
+    expect(VENUES[0]!.weths[0]).toBe("0x0Bd7D308f8E1639FAb988df18A8011f41EAcAD73");
+  });
   it("adds up the WETH in existing pools and names the venue", async () => {
     const [result] = await readLiquidity(dex("ok"), [{ address: token }]);
-    expect(result).toMatchObject({ available: true, weth: 2, pools: [{ venue: "Synthra V3", fee: 3000, token: "500" }] });
+    expect(result).toMatchObject({ available: true, weth: 2, pools: [{ venue: "Uniswap V2", kind: "v2", fee: 0, token: "500" }] });
   });
-  it("says unavailable instead of zero when the main DEX cannot be read", async () => {
+  it("says unavailable instead of zero when the main exchange cannot be read", async () => {
     expect((await readLiquidity(dex("failed"), [{ address: token }]))[0]).toMatchObject({ available: false });
     expect((await readLiquidity(dex("ok"), [{ address: VENUES[0]!.weths[0]! }]))[0]).toMatchObject({ available: false });
   });
@@ -59,7 +64,10 @@ describe("warnings", () => {
     const base = { address: "0x1111111111111111111111111111111111111111" as const, name: "Night Owl", symbol: "OWL", topHolders: [{ address: "0xabc", share: 10 }], pooledWeth: 1 };
     expect(warningsFor(base)).toEqual([]);
     expect(warningsFor({ ...base, symbol: "USDC", pooledWeth: 0, topHolders: [{ address: "0xabc", share: 90 }] })).toHaveLength(3);
+    // The real Amazon stock token is known by its mainnet address, so its own ticker is not a warning.
     expect(warningsFor({ ...base, address: token, name: "Amazon", symbol: "AMZN" })).toEqual([]);
+    // The same ticker on any other address is a borrowed name.
+    expect(warningsFor({ ...base, name: "Amazon", symbol: "AMZN" })).toHaveLength(1);
     expect(warningsFor({ ...base, pooledWeth: null })).toEqual([]);
   });
 });

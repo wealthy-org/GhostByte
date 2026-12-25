@@ -1,4 +1,4 @@
 "use client";
-import { NetworkRobinhoodTestnet } from "@web3icons/react";
+import { NetworkRobinhood } from "@web3icons/react";
 
-export const RobinhoodLogo = ({ size = 20 }: { size?: number }) => <NetworkRobinhoodTestnet variant="branded" size={size} />;
+export const RobinhoodLogo = ({ size = 20 }: { size?: number }) => <NetworkRobinhood variant="branded" size={size} />;

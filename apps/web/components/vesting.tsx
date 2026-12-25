@@ -101,12 +101,12 @@ export function LockForm({ preset, onDone }: { preset?: PlanRow[]; onDone?: (ids
       <div className="space-y-3 py-3 text-center">
         <CircleCheck className="mx-auto size-12 text-neon" />
         <h4 className="text-lg font-bold break-words">{amountText(done.total, done.token.decimals)} {done.token.symbol} locked ({share}% of supply)</h4>
-        <p className="text-xs text-mute">Testnet only, not professionally audited. Anyone can check this lock on the blockchain.</p>
+        <p className="text-xs text-mute">This vault has not had a professional audit. Anyone can check this lock on the blockchain.</p>
         <div className="flex flex-wrap items-center justify-center gap-3">
           {done.ids.map((id) => (
             <span key={String(id)} className="flex flex-wrap items-center gap-2">
               <Button variant="ghost" href={`/lock/${id}`}>Lock #{String(id)}</Button>
-              <ShareButton path={`/lock/${id}`} card={`lock/${id}`} text={`${done.token.symbol} tokens are locked in the GHOSTBYTE vesting vault on Robinhood Chain testnet.`} />
+              <ShareButton path={`/lock/${id}`} card={`lock/${id}`} text={`${done.token.symbol} tokens are locked in the GHOSTBYTE vesting vault on Robinhood Chain.`} />
             </span>
           ))}
           <a className="inline-flex items-center gap-2 text-sm underline" href={`${EXPLORER}/tx/${done.hash}`} target="_blank" rel="noreferrer">View transaction<ExternalLink className="size-4" /></a>
@@ -222,7 +222,7 @@ export function VestingPanel() {
           <div className="mb-3 flex flex-wrap items-center gap-3 border border-neon/40 p-3 text-sm">
             <span>Released {released.text} {released.symbol} to the recipient.</span>
             <a className="underline" href={`${EXPLORER}/tx/${released.hash}`} target="_blank" rel="noreferrer">Transaction</a>
-            <ShareButton path={`/lock/${released.id}`} card={`release/${released.id}`} text={`Released ${released.text} ${released.symbol} from a GHOSTBYTE vesting lock on Robinhood Chain testnet.`} />
+            <ShareButton path={`/lock/${released.id}`} card={`release/${released.id}`} text={`Released ${released.text} ${released.symbol} from a GHOSTBYTE vesting lock on Robinhood Chain.`} />
           </div>
         )}
         {rows === null ? <div className="skeleton h-16" />

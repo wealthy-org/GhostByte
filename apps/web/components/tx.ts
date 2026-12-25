@@ -19,7 +19,7 @@ export async function tokenInfo(address: string) {
     return { address: token, symbol: symbol.slice(0, 20), decimals };
   } catch {
     const code = await reader().getCode({ address: token }).catch(() => { throw new Error("Could not reach the network. Try again."); });
-    if (!code || code === "0x") throw new Error("There is no token at this address on Robinhood Chain Testnet.");
+    if (!code || code === "0x") throw new Error("There is no token at this address on Robinhood Chain.");
     throw new Error("This address is not a token.");
   }
 }
@@ -46,7 +46,7 @@ export function useTx() {
     if (current < amount) await send({ address: token, abi: erc20Abi, functionName: "approve", args: [spender, amount] });
   }
 
-  async function run(label: string, task: () => Promise<void>, done = "Confirmed on testnet.") {
+  async function run(label: string, task: () => Promise<void>, done = "Confirmed on Robinhood Chain.") {
     if (!wallet.address) return wallet.open();
     if (wallet.wrongChain) return wallet.switchChain();
     setBusy(label);

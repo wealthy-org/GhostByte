@@ -25,7 +25,7 @@ export default async function LockPage({ params }: Props) {
   const address = (a: string) => <a className="underline" href={`${EXPLORER}/address/${a}`} target="_blank" rel="noreferrer">{short(a, 6)}</a>;
   return (
     <Panel>
-      <p className="text-xs text-mute">Lock #{l.id} · read from the blockchain just now · testnet, not professionally audited</p>
+      <p className="text-xs text-mute">Lock #{l.id} · read from the blockchain just now · mainnet, not professionally audited</p>
       <h1 className="mt-2 text-2xl font-bold break-words">{amount(l.total, l.decimals)} <span className="text-neon">{l.symbol}</span> locked</h1>
       <p className="text-sm text-mute">{percent(l.total, l.supply)}% of total supply</p>
       <div className="mt-4 flex h-2 overflow-hidden bg-line" role="img" aria-label={`${released}% released, ${ready}% ready`}><div className="bg-neon" style={{ width: `${released}%` }} /><div className="bg-neon/40" style={{ width: `${ready}%` }} /></div>
@@ -34,7 +34,7 @@ export default async function LockPage({ params }: Props) {
           ["Recipient", address(l.beneficiary)], ["Locked by", address(l.funder)], ["Held by contract", address(l.vault)]] as const).map(([k, v]) => <div key={k}><dt className="text-xs text-mute">{k}</dt><dd className="font-mono">{v}</dd></div>)}
       </dl>
       <div className="mt-5 flex flex-wrap items-center gap-3">
-        <ShareButton path={`/lock/${l.id}`} card={`lock/${l.id}`} text={`${l.symbol} tokens are locked in the GHOSTBYTE vesting vault on Robinhood Chain testnet.`} />
+        <ShareButton path={`/lock/${l.id}`} card={`lock/${l.id}`} text={`${l.symbol} tokens are locked in the GHOSTBYTE vesting vault on Robinhood Chain.`} />
         <Button variant="ghost" href={`/token/${l.token}`}>Token page</Button>
         <Link className="text-sm underline" href="/app/blocks">Release tokens</Link>
       </div>

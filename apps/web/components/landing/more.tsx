@@ -33,7 +33,7 @@ export function Honest() {
 
 const FAQ = [
   ["Does GHOSTBYTE hold my funds or keys?", "No. Transactions are signed in your wallet. The app never asks for your private key or recovery words."],
-  ["Is it on mainnet?", "No. This early version runs on Robinhood Chain Testnet, a practice network, and has not had a professional audit."],
+  ["Is it on mainnet?", "Yes. GHOSTBYTE runs on Robinhood Chain mainnet, where tokens are bought and sold with real ETH. The contracts have not had a professional audit."],
   ["What does the risk score mean?", "It adds up points for each warning sign found. Higher means more warning signs. A low score is not a promise of safety."],
   ["Is there an AI model inside?", "It can draft token fields and explain reports, and simple built-in logic takes over if it is unavailable. It never decides the risk score: that comes from fixed checks."],
   ["What can I launch?", "A token with a fixed total supply, no owner and no transfer fee. You can also lock it, or set up staking and community voting for it. None of this has had a professional audit yet."],

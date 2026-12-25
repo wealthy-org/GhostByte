@@ -17,9 +17,9 @@ async function cardData(kind: string, id: string): Promise<Card | null> {
     if (!t) return null;
     const { token, score, warnings, blockNumber } = t.report;
     return {
-      kicker: "Live on Robinhood Chain Testnet", title: `${token.name ?? "Unnamed"} (${token.symbol ?? "-"})`, symbol: token.symbol ?? "?", logo: t.logo,
+      kicker: "Live on Robinhood Chain mainnet", title: `${token.name ?? "Unnamed"} (${token.symbol ?? "-"})`, symbol: token.symbol ?? "?", logo: t.logo,
       lines: [`Supply ${supplyText(token.totalSupply, token.decimals)}`, `Address ${short(t.address, 6)}`, `Risk score ${score}/100 at block ${blockNumber}`],
-      warnings, footer: "Testnet. Not an audit. Do your own research.",
+      warnings, footer: "Mainnet. Not an audit. Do your own research.",
     };
   }
   if (kind === "lock" || kind === "release") {
@@ -37,7 +37,7 @@ async function cardData(kind: string, id: string): Promise<Card | null> {
         l.unlockStart > l.start ? `Cliff until ${day(l.unlockStart)}, fully unlocked ${day(l.end)}` : `Unlocks gradually until ${day(l.end)}`,
         `Token ${short(l.token)} · Recipient ${short(l.beneficiary)}`,
       ],
-      footer: "Testnet · not professionally audited",
+      footer: "Mainnet · not professionally audited",
     };
   }
   if (kind === "report") {

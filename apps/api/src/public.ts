@@ -4,7 +4,7 @@ import { readLogs } from "@ghostbyte/indexer/explorer";
 import { runRules } from "@ghostbyte/scanner/rules";
 import { scanToken } from "@ghostbyte/scanner/scan";
 import { logoRegistry, fixedSupplyToken, stakingPool, vestingVault } from "@ghostbyte/shared/artifacts";
-import { EXPLORER, FACTORY_ADDRESS, LOGOS_ADDRESS, VAULT_ADDRESS, publicClient } from "@ghostbyte/shared/chain";
+import { explorerApiUrl, FACTORY_ADDRESS, LOGOS_ADDRESS, VAULT_ADDRESS, publicClient } from "@ghostbyte/shared/chain";
 
 /** Read-only data for public pages and share cards. Everything comes from the chain or the explorer. */
 const client = () => publicClient() as PublicClient;
@@ -113,7 +113,7 @@ export function tokenData(address: string) {
 
 /** The largest holders' share of supply, from the explorer. Null when it could not be read. */
 export const topHolders = (token: string, supply: bigint) => cached(`top:${token}`, 120_000, async () => {
-  const res = await fetch(`${EXPLORER}/api/v2/tokens/${token}/holders`, { signal: AbortSignal.timeout(8000), redirect: "error", cache: "no-store" });
+  const res = await fetch(explorerApiUrl(`/tokens/${token}/holders`), { signal: AbortSignal.timeout(8000), redirect: "error", cache: "no-store" });
   if (!res.ok || supply <= 0n) return null;
   const { items } = (await res.json()) as { items: { address: { hash: string }; value: string }[] };
   return items.slice(0, 5).map((h) => ({ address: h.address.hash, share: Number((BigInt(h.value) * 10_000n) / supply) / 100 }));

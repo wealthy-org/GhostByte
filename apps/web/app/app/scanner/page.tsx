@@ -17,7 +17,7 @@ export default function Scanner() {
     <>
       <PageHeader icon={ScanSearch} title="Ghost AI Scanner" text="Check a token for warning signs, explained in simple words." />
       <ScanForm run={run} loading={loading} error={error} />
-      {report ? <Report key={report.id + report.scannedAt} report={report} /> : !loading && <Panel><Empty icon={ScanSearch} title="No report yet">Paste a Robinhood Chain Testnet token address to get started.</Empty></Panel>}
+      {report ? <Report key={report.id + report.scannedAt} report={report} /> : !loading && <Panel><Empty icon={ScanSearch} title="No report yet">Paste a Robinhood Chain token address to get started.</Empty></Panel>}
     </>
   );
 }
@@ -59,7 +59,7 @@ function Report({ report: r }: { report: ScanReport }) {
           <a href={`${EXPLORER}/address/${r.address}`} target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center gap-1 font-mono text-xs break-all text-mute underline">{r.address}<ExternalLink className="size-3 shrink-0" /></a>
           <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">{[["Total supply", supply], ["Block", r.blockNumber], ["Time (UTC)", r.blockTime.replace("T", " ").slice(0, 19)], ["Code published", r.sourceVerified === null ? "Unavailable" : r.sourceVerified ? "Yes" : "No"], ["Controlled by", r.owner ? short(r.owner) : r.fixedSupply ? "Nobody (GHOSTBYTE token)" : "Could not tell"], ["Trading pool", !r.liquidity.available ? "Unavailable" : r.liquidity.pools.length ? `${r.liquidity.weth.toLocaleString("en-US", { maximumFractionDigits: 3 })} WETH` : "None found"]].map(([k, v]) => <div key={k} className="min-w-0"><dt className="text-xs text-mute">{k}</dt><dd className="font-mono break-all">{v}</dd></div>)}</dl>
           <div className="mt-4 flex flex-wrap gap-2"><Button loading={busy} onClick={explain}><Sparkles className="size-4" />Explain</Button><Button variant="ghost" disabled={watching} onClick={watch}><BellPlus className="size-4" />{watching ? "Watching" : "Watch"}</Button><Button variant="ghost" onClick={download}><Download className="size-4" />Download data</Button>
-            <ShareButton path={`/report/${r.id}`} card={`report/${r.id}`} text={`GHOSTBYTE rule check of ${r.token.symbol ?? "a contract"} on Robinhood Chain testnet. Not an audit. Do your own research.`} /></div>
+            <ShareButton path={`/report/${r.id}`} card={`report/${r.id}`} text={`GHOSTBYTE rule check of ${r.token.symbol ?? "a contract"} on Robinhood Chain. Not an audit. Do your own research.`} /></div>
         </Panel>
       </div>
       {!!r.warnings?.length && (

@@ -1,5 +1,5 @@
 import type { Address, Hex, PublicClient } from "viem";
-import { EXPLORER } from "@ghostbyte/shared/chain";
+import { explorerApiUrl } from "@ghostbyte/shared/chain";
 import data from "../../../packages/shared/src/verify-input.json";
 
 type Range = { start: number; length: number };
@@ -18,7 +18,7 @@ export async function verifyContract(client: PublicClient, address: Address, req
   const code = await client.getCode({ address });
   const name = code ? matchContract(code) : null;
   if (!name) return { status: "unknown" as const };
-  const api = `${EXPLORER}/api/v2/smart-contracts/${address}`;
+  const api = explorerApiUrl(`/smart-contracts/${address}`);
   const current = await request(api, { signal: AbortSignal.timeout(8000), cache: "no-store" });
   if (current.ok && ((await current.json()) as { is_verified?: boolean }).is_verified) return { status: "verified" as const, name };
   const form = new FormData();

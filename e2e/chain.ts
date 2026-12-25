@@ -1,9 +1,9 @@
 import { communityFactory, logoRegistry, vestingVault } from "../packages/shared/src/artifacts";
 import { startChain } from "../contracts/test/anvil";
 
-/** A local chain with the testnet's chain ID and freshly deployed contracts. */
+/** A local chain with the mainnet's chain ID and freshly deployed contracts. */
 export default async function setup() {
-  const chain = await startChain(8600, 46630);
+  const chain = await startChain(8600, 4663);
   // The order fixes the addresses that run.mjs builds the app with.
   for (const { abi, bytecode } of [vestingVault, logoRegistry, communityFactory]) {
     const hash = await chain.wallet.deployContract({ account: chain.account!, abi, bytecode });

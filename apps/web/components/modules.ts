@@ -7,7 +7,7 @@ export const MODULES = [
   { href: "/app/shield", label: "Shield", icon: ShieldCheck, text: "See every safety check and what it means." },
   { href: "/app/explore", label: "Explore", icon: Compass, text: "Tokens launched here, with their facts and warnings." },
   { href: "/app/simulator", label: "Simulator", icon: SlidersHorizontal, text: "Plan who gets your tokens and when." },
-  { href: "/app/radar", label: "Radar", icon: Radar, text: "See new and existing testnet tokens." },
+  { href: "/app/radar", label: "Radar", icon: Radar, text: "See new and existing tokens on Robinhood Chain." },
   { href: "/app/alerts", label: "Alerts", icon: Bell, text: "Get told when a token changes." },
   { href: "/app/missions", label: "Missions", icon: Target, text: "Collect points while you learn. Points are not money." },
   { href: "/app/identity", label: "Ghost ID", icon: Fingerprint, text: "Your optional profile and badges." },

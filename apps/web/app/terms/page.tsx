@@ -8,9 +8,10 @@ export default function Terms() {
       title="Terms of Use"
       intro="By using GHOSTBYTE you accept these terms. If you do not accept them, do not use the application."
       sections={[
-        { title: "Testnet and pre-release", body: [
-          "The application runs on Robinhood Chain Testnet. Testnet tokens and ETH have no monetary value.",
-          "It is pre-release software. The contracts and the application have not had an independent audit and may contain errors.",
+        { title: "Mainnet and real value", body: [
+          "The application runs on Robinhood Chain mainnet (chain ID 4663). ETH spent here is real, tokens created here can be bought and sold, and transactions cannot be reversed.",
+          "Every transaction is signed in your own wallet. Check the network, the address and the amounts before you confirm. Nobody can recover funds sent by mistake.",
+          "It is pre-release software. The contracts and the application have not had an independent audit and may contain errors. Do not commit more than you can afford to lose.",
           "GHOSTBYTE is not affiliated with or endorsed by Robinhood.",
         ] },
         { title: "No advice and no guarantee", body: [

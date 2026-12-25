@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { ExternalLink, LogOut, Wallet, X } from "lucide-react";
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { createPublicClient, createWalletClient, custom, getAddress, type Address, type EIP1193Provider } from "viem";
-import { robinhoodTestnet, short } from "@ghostbyte/shared/chain";
+import { CHAIN_HEX, robinhood, short } from "@ghostbyte/shared/chain";
 import { track } from "./storage";
 import { useToast } from "./toast";
 
@@ -22,7 +22,7 @@ export const errorText = (e: unknown) => {
   if (err?.code === 4001 || /rejected|denied/i.test(err?.shortMessage ?? err?.message ?? "")) return "Request rejected in your wallet.";
   const text = `${err?.shortMessage ?? ""} ${err?.message ?? ""}`;
   if (/less than block base fee|fee cap|underpriced/i.test(text)) return "The network fee changed while sending. Please try again.";
-  if (/insufficient funds/i.test(text)) return "Not enough testnet ETH to pay the network fee. Get free testnet ETH (link in the menu), then try again.";
+  if (/insufficient funds/i.test(text)) return "Not enough ETH on Robinhood Chain to pay the network fee. Add ETH on this network, then try again.";
   if (/revert/i.test(text)) return "The network rejected this action. Check the amounts and whether it is allowed right now.";
   if (/timed out|timeout/i.test(text)) return "The network is slow to answer. Your transaction may still go through, so check your wallet before trying again.";
   if (/fetch|network|HTTP request/i.test(text)) return "Could not reach the network. Check your connection and try again.";
@@ -71,26 +71,26 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
 
   const switchChain = useCallback(async () => {
     if (!active) return;
-    const hex = `0x${robinhoodTestnet.id.toString(16)}`;
+    const hex = CHAIN_HEX;
     try {
       await active.request({ method: "wallet_switchEthereumChain", params: [{ chainId: hex }] });
     } catch (e) {
       if ((e as { code?: number }).code !== 4902) return toast(errorText(e), "error");
       try {
-        await active.request({ method: "wallet_addEthereumChain", params: [{ chainId: hex, chainName: robinhoodTestnet.name, nativeCurrency: robinhoodTestnet.nativeCurrency, rpcUrls: [...robinhoodTestnet.rpcUrls.default.http], blockExplorerUrls: [robinhoodTestnet.blockExplorers.default.url] }] });
+        await active.request({ method: "wallet_addEthereumChain", params: [{ chainId: hex, chainName: robinhood.name, nativeCurrency: robinhood.nativeCurrency, rpcUrls: [...robinhood.rpcUrls.default.http], blockExplorerUrls: [robinhood.blockExplorers.default.url] }] });
       } catch (inner) { toast(errorText(inner), "error"); }
     }
     setChainId(Number(await active.request({ method: "eth_chainId" })));
   }, [active, toast]);
 
   const value: State = {
-    address, chainId, wrongChain: address !== null && chainId !== robinhoodTestnet.id,
+    address, chainId, wrongChain: address !== null && chainId !== robinhood.id,
     open: () => setModal(true),
     disconnect: () => { setActive(null); setAddress(null); setChainId(null); },
     switchChain,
     clients: () => active && address ? {
-      wallet: createWalletClient({ account: address, chain: robinhoodTestnet, transport: custom(active) }),
-      reader: createPublicClient({ chain: robinhoodTestnet, transport: custom(active) }),
+      wallet: createWalletClient({ account: address, chain: robinhood, transport: custom(active) }),
+      reader: createPublicClient({ chain: robinhood, transport: custom(active) }),
     } : null,
   };
 

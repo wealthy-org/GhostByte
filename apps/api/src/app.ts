@@ -8,7 +8,7 @@ import { readLiquidity, type Liquidity } from "@ghostbyte/scanner/liquidity";
 import { readVolume } from "@ghostbyte/scanner/volume";
 import { ScanError, collectFacts, scanToken, type ScanReport } from "@ghostbyte/scanner/scan";
 import { fixedSupplyToken, logoRegistry, tokenFactory } from "@ghostbyte/shared/artifacts";
-import { FACTORY_ADDRESS, LOGOS_ADDRESS, publicClient, robinhoodTestnet as chain, EXPLORER, robinhoodTestnet } from "@ghostbyte/shared/chain";
+import { explorerApiUrl, FACTORY_ADDRESS, LOGOS_ADDRESS, publicClient, robinhood as chain } from "@ghostbyte/shared/chain";
 import { validateDraft } from "@ghostbyte/shared/schema";
 import { alerts } from "./alerts";
 import { auth } from "./auth";
@@ -103,14 +103,14 @@ app.post("/verify", rateLimit(10), async (c) => {
   const address = String((await body(c)).address ?? "");
   if (!isAddress(address, { strict: false })) return c.json({ error: "Invalid address." }, 400);
   // The explorer cannot see a local chain, so nothing is sent from a test setup.
-  if (/127\.0\.0\.1|localhost/.test(process.env.NEXT_PUBLIC_RPC_URL ?? "")) return c.json({ error: "Verification needs the public testnet." }, 400);
+  if (/127\.0\.0\.1|localhost/.test(process.env.NEXT_PUBLIC_RPC_URL ?? "")) return c.json({ error: "Source verification needs the public network." }, 400);
   try {
     const result = await verifyContract(publicClient() as PublicClient, address);
     return result.status === "unknown" ? c.json({ error: "Only GHOSTBYTE contracts can be verified here." }, 400) : c.json(result);
   } catch { return c.json({ error: "Publishing the token code did not work. Try again later." }, 502); }
 });
 
-app.get("/chains", (c) => c.json([{ id: chain.id, name: chain.name, rpc: chain.rpcUrls.default.http[0], explorer: chain.blockExplorers.default.url, testnet: true }]));
+app.get("/chains", (c) => c.json([{ id: chain.id, name: chain.name, rpc: chain.rpcUrls.default.http[0], explorer: chain.blockExplorers.default.url, testnet: false }]));
 
 app.post("/scans", rateLimit(), async (c) => {
   const input = await body(c);
@@ -146,8 +146,8 @@ app.get("/status", rateLimit(30), async (c) => {
   const database = !store ? "not configured" : (await reachable("Database", async () => { await store.ping(); return true; })) === "ok" ? "connected" : "error";
   if (!c.req.query("check")) return c.json({ database }, database === "error" ? 503 : 200);
   const [rpc, explorer] = await Promise.all([
-    reachable("RPC", async () => (await publicClient().getChainId()) === robinhoodTestnet.id),
-    reachable("Explorer", async () => (await fetch(`${EXPLORER}/api/v2/stats`, { signal: AbortSignal.timeout(9000) })).ok),
+    reachable("RPC", async () => (await publicClient().getChainId()) === chain.id),
+    reachable("Explorer", async () => (await fetch(explorerApiUrl("/stats"), { signal: AbortSignal.timeout(9000) })).ok),
   ]);
   return c.json({ database, rpc, explorer }, [database, rpc, explorer].includes("error") ? 503 : 200);
 });

@@ -1,5 +1,5 @@
 import { keccak256, parseAbi, type Address, type Hex, type PublicClient } from "viem";
-import { EXPLORER, publicClient } from "@ghostbyte/shared/chain";
+import { explorerApiUrl, publicClient } from "@ghostbyte/shared/chain";
 import { fixedSupplyToken } from "@ghostbyte/shared/artifacts";
 import { warningsFor } from "./warnings";
 import { reviewSource, type SourceNote } from "./source";
@@ -73,7 +73,7 @@ export async function collectFacts(client: PublicClient, address: Address, block
 
 async function explorer<T>(path: string): Promise<T | null> {
   try {
-    const res = await fetch(`${EXPLORER}/api/v2${path}`, { signal: AbortSignal.timeout(8000), cache: "no-store", redirect: "error" });
+    const res = await fetch(explorerApiUrl(path), { signal: AbortSignal.timeout(8000), cache: "no-store", redirect: "error" });
     return res.ok ? ((await res.json()) as T) : null;
   } catch { return null; }
 }
@@ -86,7 +86,7 @@ export async function scanToken(address: Address, atBlock?: bigint): Promise<Sca
   const client = publicClient() as PublicClient;
   const block = await client.getBlock(atBlock === undefined ? {} : { blockNumber: atBlock });
   const facts = await collectFacts(client, address, block.number);
-  if (!facts) throw new ScanError("No contract code at this address. Check the address and that it is on Robinhood Chain Testnet.");
+  if (!facts) throw new ScanError("No contract code at this address. Check the address and that it is a contract on Robinhood Chain.");
   const result = runRules(facts);
   const { score } = result;
   const codeHash = keccak256(facts.bytecode as Hex);
@@ -128,7 +128,7 @@ export async function scanToken(address: Address, atBlock?: bigint): Promise<Sca
     warnings: warningsFor({ address, name: facts.erc20.name, symbol: facts.erc20.symbol, topHolders: top, pooledWeth: liquidity!.available ? liquidity!.weth : null }),
     sourceReview,
     sourceVerified: contractData ? Boolean(contractData.is_verified) : null,
-    sources: ["Token data: Robinhood Chain Testnet", "Holders and code: the Robinhood Chain blockchain explorer"],
-    limitations: ["This reads the code without running it. It is not a professional audit.", "Who holds the token and trading pools do not change the score.", "Only some exchanges are checked. A pool does not guarantee you can sell at a good price.", "Very old blocks may not be available."],
+    sources: ["Token data: Robinhood Chain mainnet", "Holders and code: the Robinhood Chain blockchain explorer"],
+    limitations: ["This reads the code without running it. It is not a professional audit.", "Who holds the token and trading pools do not change the score.", "Only two exchanges are checked, and only their WETH pools. A pool does not guarantee you can sell at a good price.", "Very old blocks may not be available."],
   };
 }

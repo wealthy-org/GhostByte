@@ -16,7 +16,7 @@ Open the transaction link in the wizard, then use **Check transaction**. Do not 
 
 ## Radar shows no launches
 
-1. Check `contracts/deployments/46630.json` or `NEXT_PUBLIC_FACTORY_ADDRESS`.
+1. Check `contracts/deployments/4663.json` or `NEXT_PUBLIC_FACTORY_ADDRESS`.
 2. Restart the API.
 
 ## Alerts worker

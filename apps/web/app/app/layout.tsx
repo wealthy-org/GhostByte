@@ -1,6 +1,6 @@
 "use client";
 import { AnimatePresence, motion } from "motion/react";
-import { BookText, Droplets, Menu, X } from "lucide-react";
+import { BookText, Menu, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
@@ -8,7 +8,7 @@ import { RobinhoodLogo } from "@/components/brands";
 import { Wordmark } from "@ghostbyte/ui/logo";
 import { MODULES } from "@/components/modules";
 import { WalletButton, useWallet } from "@/components/wallet";
-import { FAUCET } from "@ghostbyte/shared/chain";
+import { NETWORK_KIND } from "@ghostbyte/shared/chain";
 
 function Nav({ id, onClick }: { id: string; onClick?: () => void }) {
   const path = usePathname();
@@ -36,11 +36,10 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <Link href="/" className="mb-6 px-2 pt-2"><Wordmark /></Link>
         <Nav id="nav-desktop" />
         <Link href="/docs" className="mt-auto mb-2 flex items-center gap-2 border border-line p-3 text-xs text-mute transition hover:border-neon hover:text-white"><BookText className="size-4 text-neon" />Documentation</Link>
-        <a href={FAUCET} target="_blank" rel="noreferrer" className="flex items-center gap-2 border border-line p-3 text-xs text-mute transition hover:border-neon hover:text-white"><Droplets className="size-4 text-neon" />Get testnet ETH</a>
       </aside>
       <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-line bg-ink/80 px-4 py-3 backdrop-blur-md">
         <button className="lg:hidden" aria-label="Open menu" onClick={() => setMenu(true)}><Menu /></button>
-        <span className="flex items-center gap-2 border border-amber-300/40 px-2.5 py-1.5 text-xs text-amber-200"><RobinhoodLogo size={16} /><span className="hidden sm:inline">Robinhood Chain</span> Testnet</span>
+        <span className="flex items-center gap-2 border border-amber-300/40 px-2.5 py-1.5 text-xs text-amber-200"><RobinhoodLogo size={16} /><span className="hidden sm:inline">Robinhood Chain</span> {NETWORK_KIND}</span>
         <div className="ml-auto"><WalletButton /></div>
       </header>
       <AnimatePresence>
@@ -54,7 +53,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           </motion.div>
         )}
       </AnimatePresence>
-      {wrongChain && <button onClick={switchChain} className="w-full bg-amber-300 py-2 text-sm font-semibold text-ink">Your wallet is on the wrong network. Switch to Robinhood Chain Testnet.</button>}
+      {wrongChain && <button onClick={switchChain} className="w-full bg-amber-300 py-2 text-sm font-semibold text-ink">Your wallet is on the wrong network. Switch to Robinhood Chain mainnet.</button>}
       <main className="mx-auto max-w-5xl p-4 pb-20 sm:p-8">{children}</main>
     </div>
   );

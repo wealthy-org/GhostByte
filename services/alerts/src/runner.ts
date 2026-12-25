@@ -57,7 +57,7 @@ export async function runAlerts({ store, telegram, scan, siteUrl, transfers, lim
       ];
       if (lines.length) {
         const text = [
-          "GHOSTBYTE alert (Robinhood Chain Testnet)",
+          "GHOSTBYTE alert (Robinhood Chain mainnet)",
           ...lines,
           watch.token,
           ...(siteUrl ? [`${siteUrl}/app/scanner?address=${watch.token}`] : []),

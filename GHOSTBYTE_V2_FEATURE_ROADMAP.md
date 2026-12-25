@@ -2,12 +2,12 @@
 
 **Status:** Rencana pengembangan / pre-launch  
 **Visi:** AI-powered DeFi launchpad dan token intelligence  
-**Jaringan target awal:** Robinhood Chain Testnet (chain ID 46630, verifikasi konfigurasi sebelum deploy)  
+**Jaringan:** Robinhood Chain mainnet (chain ID 4663). Migrasi dari testnet (46630) selesai; lihat `docs/mainnet-migration.md`  
 **Prinsip:** Security first, transparan, modular, non-custodial.
 
 ## 1. Ringkasan
 
-GHOSTBYTE dikembangkan sebagai ekosistem untuk membuat, menganalisis, menyimulasikan, dan memantau token ERC-20. Starter kit saat ini mencakup landing page cyberpunk, kontrak fixed-supply, konfigurasi Hardhat testnet, dan pengujian awal. Dokumen ini adalah rencana, bukan klaim fitur sudah tersedia atau kontrak sudah di-deploy.
+GHOSTBYTE dikembangkan sebagai ekosistem untuk membuat, menganalisis, menyimulasikan, dan memantau token ERC-20. Starter kit saat ini mencakup landing page cyberpunk, kontrak fixed-supply, kontrak fixed-supply, konfigurasi mainnet, dan pengujian awal. Dokumen ini adalah rencana, bukan klaim fitur sudah tersedia atau kontrak sudah di-deploy.
 
 ## 2. Visi produk
 
@@ -20,7 +20,7 @@ Satu platform untuk kreator dan pengguna DeFi: dari konfigurasi token hingga pem
 - Validasi input, preview konfigurasi, estimasi gas, dan konfirmasi wallet.
 - Deployment melalui factory yang telah diuji; riwayat peluncuran dan tautan explorer.
 - MVP: ERC-20 fixed-supply tanpa fitur mint tambahan atau pajak transfer.
-- Kriteria selesai: deployment testnet berhasil, event tercatat, transaksi gagal ditangani, pengguna melihat detail sebelum menandatangani.
+- Kriteria selesai: deployment mainnet berhasil, event tercatat, transaksi gagal ditangani, pengguna melihat detail sebelum menandatangani.
 
 ### 3.2 Ghost AI Scanner — prioritas P0
 - Input alamat token dan jaringan; pemeriksaan bytecode, ownership, hak istimewa, distribusi holder dan likuiditas jika data tersedia.
@@ -53,7 +53,7 @@ Satu platform untuk kreator dan pengguna DeFi: dari konfigurasi token hingga pem
 - Deduplication, rate limit, dan pengaturan notifikasi.
 
 ### 3.7 Ghost Missions — prioritas P2
-- Misi edukasi, scan token, dan peluncuran testnet.
+- Misi edukasi, scan token, dan peluncuran token.
 - XP dan badge non-finansial; cegah spam dan sybil sejauh memungkinkan.
 - Tidak menjanjikan airdrop atau keuntungan.
 
@@ -63,7 +63,7 @@ Satu platform untuk kreator dan pengguna DeFi: dari konfigurasi token hingga pem
 
 ### 3.9 Ghost Academy — prioritas P2
 - Materi wallet, smart contract, risiko DeFi dan keamanan.
-- Tutorial penggunaan Ghost AI dan simulasi testnet.
+- Tutorial penggunaan Ghost AI dan simulasi peluncuran.
 
 ### 3.10 Ghost Blocks — prioritas P3
 - Modul kontrak terkurasi: fixed supply, vesting, treasury, governance dan staking.
@@ -125,7 +125,7 @@ Struktur ini usulan; migrasikan bertahap dari starter kit yang ada, bukan menimp
 | Tahap | Fokus | Hasil / exit criteria |
 |---|---|---|
 | 0 — Foundation | Audit starter kit, konfigurasi chain, CI, wallet | Build dan test lulus; chain ID dan RPC diverifikasi |
-| 1 — Launch MVP | Factory fixed-supply, wizard, riwayat | Deployment testnet dan verifikasi explorer berhasil |
+| 1 — Launch MVP | Factory fixed-supply, wizard, riwayat | Deployment mainnet dan verifikasi explorer berhasil |
 | 2 — Intelligence | Scanner, Shield, AI report | Aturan teruji; laporan berbukti dan menjelaskan data kosong |
 | 3 — Simulation | Tokenomics preview dan simulasi | Asumsi jelas; tidak mengirim transaksi tanpa persetujuan |
 | 4 — Discovery | Radar, indexer, alerts | Event konsisten; reorg dan retry teruji |
@@ -176,7 +176,7 @@ Endpoint mutasi akun memerlukan autentikasi dan otorisasi; gunakan signature cha
 
 ## 11. UX dan identitas visual
 
-Pertahankan tema dark cyberpunk dengan aksen neon, tipografi terbaca, kontras memadai dan layout responsif. Navigasi awal: Dashboard, Launch, AI Scanner, Shield, Simulator, Radar. Tampilkan status testnet/mainnet secara jelas, sumber data, loading, error, dan konfirmasi transaksi.
+Pertahankan tema dark cyberpunk dengan aksen neon, tipografi terbaca, kontras memadai dan layout responsif. Navigasi awal: Dashboard, Launch, AI Scanner, Shield, Simulator, Radar. Tampilkan status jaringan secara jelas, sumber data, loading, error, dan konfirmasi transaksi.
 
 ## 12. Checklist sebelum launch
 
@@ -192,9 +192,9 @@ Pertahankan tema dark cyberpunk dengan aksen neon, tipografi terbaca, kontras me
 ## 13. Prioritas pengembangan berikutnya
 
 1. Periksa dan stabilkan starter kit yang ada.
-2. Bangun Ghost Launch MVP di testnet.
+2. Bangun Ghost Launch MVP di mainnet.
 3. Implementasikan Ghost AI Scanner dan Ghost Shield berbasis aturan.
 4. Tambahkan AI explanation dan Simulator.
 5. Integrasikan Radar setelah event dan indexer stabil.
 
-**Target MVP:** pengguna dapat membuat token fixed-supply di testnet, melihat hasil pemeriksaan risiko yang transparan, dan menemukan peluncurannya di dashboard. Fitur komunitas dan modul kontrak lanjutan menyusul setelah fondasi aman.
+**Target MVP:** pengguna dapat membuat token fixed-supply di mainnet, melihat hasil pemeriksaan risiko yang transparan, dan menemukan peluncurannya di dashboard. Fitur komunitas dan modul kontrak lanjutan menyusul setelah fondasi aman.

@@ -1,12 +1,12 @@
 # Getting started
 
-GHOSTBYTE is a non-custodial launchpad and token intelligence toolkit for **Robinhood Chain Testnet** (chain ID 46630). This is a pre-launch, unaudited build.
+GHOSTBYTE is a non-custodial launchpad and token intelligence toolkit for **Robinhood Chain mainnet** (chain ID 4663). This is a pre-launch, unaudited build that handles real ETH.
 
 ## Requirements
 
 - Node.js 20.12 or newer
 - pnpm 10
-- An EVM wallet and test ETH from the [faucet](https://faucet.testnet.chain.robinhood.com)
+- An EVM wallet and ETH on Robinhood Chain. Move it there through the [bridge](https://docs.robinhood.com/chain/bridging); the gas token is ETH.
 
 ## Run locally
 
@@ -22,7 +22,7 @@ The web app runs on port 3000 and the API on port 4000. The browser only talks t
 
 1. Open **Launch** and describe your token, or fill in the fields yourself.
 2. Check the gas estimate and security review.
-3. Connect your wallet and switch to the testnet.
+3. Connect your wallet and switch to Robinhood Chain. The site offers to add the network if your wallet does not know it.
 4. Confirm the details, then sign.
 5. Open the new token in **AI Scanner**.
 
@@ -31,10 +31,12 @@ The web app runs on port 3000 and the API on port 4000. The browser only talks t
 Deploying the factory is optional. It is required for launches to appear in Radar.
 
 ```bash
-# add DEPLOYER_PRIVATE_KEY=0x... to .env first
-pnpm contracts:deploy
+# add DEPLOYER_PRIVATE_KEY=0x... to .env first, then:
+CONFIRM_MAINNET=yes pnpm contracts:deploy
 pnpm build
 ```
+
+The script refuses to run without `CONFIRM_MAINNET=yes`, because it spends real ETH and the result cannot be undone. Use a dedicated deployer wallet holding a small amount of ETH, not your personal wallet.
 
 Then publish the source on the explorer:
 
@@ -44,7 +46,7 @@ pnpm contracts:verify
 
 To verify a launched token, run `pnpm contracts:verify 0xTokenAddress FixedSupplyToken`.
 
-The address is saved to `contracts/deployments/46630.json`. Use a throwaway testnet key.
+The address is saved to `contracts/deployments/4663.json`. Commit that file.
 
 ## Database (optional)
 
@@ -58,13 +60,13 @@ Tables are created automatically on first use. Treat the connection string as a 
 
 ## Vesting, logos, staking and governance
 
-The pages stay hidden until their contracts are deployed. Once, with a throwaway testnet key that holds some test ETH:
+The pages stay hidden until their contracts are deployed. Once, with the deployer key funded with real ETH:
 
 ```bash
-pnpm contracts:deploy-modules
+CONFIRM_MAINNET=yes pnpm contracts:deploy-modules
 ```
 
-It writes `vestingVault`, `logoRegistry` and `communityFactory` to `contracts/deployments/46630.json`. Commit that file and redeploy the site. To show their source on the explorer, run `pnpm contracts:verify <address> VestingVault` (and `LogoRegistry`, `CommunityFactory`). Pools and treasuries created by users can be verified with `POST /api/verify`.
+It writes `vestingVault`, `logoRegistry` and `communityFactory` to `contracts/deployments/4663.json`. Commit that file and redeploy the site. To show their source on the explorer, run `pnpm contracts:verify <address> VestingVault` (and `LogoRegistry`, `CommunityFactory`). Pools and treasuries created by users can be verified with `POST /api/verify`.
 
 ## Telegram alerts (optional)
 

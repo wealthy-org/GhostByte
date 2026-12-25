@@ -27,7 +27,7 @@ Previews allocation, cliff and linear vesting over 48 months, and estimates depl
 
 Radar shows the explorer token index and factory launch events. Alerts compare snapshots for owner, supply, code, pause state and score. Telegram alerts also report single transfers of at least 5% of supply (up to the last 90,000 blocks per check).
 
-Liquidity is the WETH held in WETH pools on three third-party testnet DEXs: Synthra V3, plus one unofficial Uniswap V3 copy and one unofficial V2 copy. Other DEXs and pairs are not counted, balances are not tradable depth, and liquidity does not affect the score. Volume is the WETH side of swaps in those pools over about 24 hours, cached for five minutes.
+Liquidity is the WETH held in WETH pools on two mainnet exchanges: Uniswap V2 (`0x8bceaa40b9acdfaedf85adf4ff01f5ad6517937f`) and Aerodrome Slipstream (`0xc63d7338c178e805c544b8f897066bd3bbcbe136`). Both were checked on chain before being added. Pools quoted in USDG, which is where most stock token volume sits, are not counted, so the figure is a floor. Other exchanges are not counted, balances are not tradable depth, and liquidity does not affect the score. Volume is the WETH side of swaps in those pools over about 24 hours, cached for five minutes.
 
 When the explorer has verified source (the implementation's, for proxies), the report lists restricted functions and a few patterns found by text matching. It is informational and does not affect the score.
 
@@ -69,7 +69,7 @@ Production responses set a Content Security Policy and refuse to be framed. Scri
 
 The contracts cannot be paused or upgraded. A fix means deploying new contracts and pointing the site to them; funds move only when their owners move them.
 
-1. **Contract bug:** remove its address from `contracts/deployments/46630.json` and redeploy the site, which hides the module. Publish what happened and ask users to unstake or claim where possible. Locked vesting stays on its schedule.
+1. **Contract bug:** remove its address from `contracts/deployments/4663.json` and redeploy the site, which hides the module. Publish what happened and ask users to unstake or claim where possible. Locked vesting stays on its schedule.
 2. **Leaked secret:** replace it (`SESSION_SECRET` signs everyone out; `CRON_SECRET` also in GitHub; bot token through @BotFather; database password; AI key) and redeploy.
 3. **Compromised site:** disable the deployment in Vercel first, then rotate every secret and review recent commits.
 4. **Wrong or unavailable data:** check `/api/status` and `/api/ai/status?check=1`, then the Vercel function logs.

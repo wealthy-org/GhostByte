@@ -27,7 +27,7 @@ export default async function ReportPage({ params }: Props) {
         <a className="font-mono text-xs break-all text-mute underline" href={`${EXPLORER}/address/${r.address}`} target="_blank" rel="noreferrer">{r.address}</a>
         <div className="mt-4 flex flex-wrap gap-3">
           <Button href={`/app/scanner?address=${r.address}`}>Scan again now</Button>
-          <ShareButton path={`/report/${r.id}`} card={`report/${r.id}`} text={`GHOSTBYTE rule check of ${r.token.symbol ?? "a contract"} on Robinhood Chain testnet. Not a professional audit. Do your own research.`} />
+          <ShareButton path={`/report/${r.id}`} card={`report/${r.id}`} text={`GHOSTBYTE rule check of ${r.token.symbol ?? "a contract"} on Robinhood Chain. Not a professional audit. Do your own research.`} />
         </div>
       </Panel>
       {!!r.warnings?.length && <Panel><h2 className="mb-2 font-bold text-amber-200">Check before you trust it</h2><ul className="space-y-1 text-sm">{r.warnings.map((w) => <li key={w}>{w}</li>)}</ul></Panel>}

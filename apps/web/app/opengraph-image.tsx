@@ -10,7 +10,7 @@ export default function Image() {
       <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "center", padding: 90, background: "#000b0f", color: "#fff" }}>
         <div style={{ fontSize: 34, letterSpacing: 12, color: "#03fadb" }}>GHOSTBYTE</div>
         <div style={{ marginTop: 30, fontSize: 92, fontWeight: 700, lineHeight: 1.05 }}>See the ghost in the bytes.</div>
-        <div style={{ marginTop: 34, fontSize: 32, color: "#8fb8bd" }}>Create tokens and check them. Robinhood Chain Testnet. Not audited.</div>
+        <div style={{ marginTop: 34, fontSize: 32, color: "#8fb8bd" }}>Create tokens and check them. Robinhood Chain mainnet. Not audited.</div>
       </div>
     ),
     size,

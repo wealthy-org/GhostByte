@@ -10,7 +10,7 @@ import { useToast } from "@/components/toast";
 import { Button, Field, PageHeader, Panel, api } from "@ghostbyte/ui/ui";
 import { errorText, useWallet } from "@/components/wallet";
 import { fixedSupplyToken, tokenFactory } from "@ghostbyte/shared/artifacts";
-import { EXPLORER, FACTORY_ADDRESS, LOGOS_ADDRESS, feeCeiling, short } from "@ghostbyte/shared/chain";
+import { CHAIN_ID, EXPLORER, FACTORY_ADDRESS, LOGOS_ADDRESS, feeCeiling, short } from "@ghostbyte/shared/chain";
 import { runRules } from "@ghostbyte/scanner/rules";
 import { emptyDraft, validateDraft, type TokenDraft } from "@ghostbyte/shared/schema";
 
@@ -69,7 +69,7 @@ export default function Launch() {
       : getAddress(receipt.contractAddress!);
     setDone({ token, hash }); setPending(null);
     setHistory((list) => [{ token, name: draft.name, symbol: draft.symbol, txHash: hash, wallet: wallet.address!, time: new Date().toISOString() }, ...list]);
-    track("launch"); toast("Your token is created on testnet.", "success");
+    track("launch"); toast("Your token is live on Robinhood Chain.", "success");
   };
 
   const deploy = async () => {
@@ -81,7 +81,7 @@ export default function Launch() {
       const supply = BigInt(draft.supply) * 10n ** 18n;
       const account = wallet.address!;
       const { wallet: signer, reader } = clients;
-      if ((await reader.getChainId()) !== 46630) throw new Error("Your wallet is on the wrong network. Switch to Robinhood Chain Testnet.");
+      if ((await reader.getChainId()) !== CHAIN_ID) throw new Error("Your wallet is on the wrong network. Switch to Robinhood Chain mainnet.");
       let hash: Hex;
       if (FACTORY_ADDRESS) {
         const { request } = await reader.simulateContract({ account, address: FACTORY_ADDRESS, abi: tokenFactory.abi, functionName: "launch", args: [draft.name, draft.symbol, supply, draft.metadataURI] });
@@ -119,12 +119,12 @@ export default function Launch() {
               {done ? (
                 <div className="py-6 text-center">
                   <motion.div initial={{ scale: 0, rotate: -180 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring" }}><CircleCheck className="mx-auto size-16 text-neon" /></motion.div>
-                  <h2 className="mt-3 text-2xl font-bold break-words">{draft.name} ({draft.symbol}) is live on testnet</h2>
+                  <h2 className="mt-3 text-2xl font-bold break-words">{draft.name} ({draft.symbol}) is live on Robinhood Chain</h2>
                   <p className="mt-2 font-mono text-xs break-all text-mute">{done.token}</p>
                   <AfterLaunch token={done.token} image={image} />
                   <div className="mt-5 flex flex-wrap justify-center gap-3">
                     <Button href={`/app/scanner?address=${done.token}`}><ScanSearch className="size-4" />Scan it</Button>
-                    <ShareButton path={`/token/${done.token}`} card={`token/${done.token}`} text={`I just launched $${draft.symbol} on Robinhood Chain testnet with @GhostByte 👻`} />
+                    <ShareButton path={`/token/${done.token}`} card={`token/${done.token}`} text={`I just launched $${draft.symbol} on Robinhood Chain with @GhostByte 👻`} />
                     <Button variant="ghost" href={`/token/${done.token}`}>Token page</Button>
                     <a className="inline-flex items-center gap-2 text-sm underline" href={`${EXPLORER}/tx/${done.hash}`} target="_blank" rel="noreferrer">View transaction<ExternalLink className="size-4" /></a>
                     <Button variant="ghost" onClick={reset}>Launch another</Button>
@@ -168,8 +168,8 @@ export default function Launch() {
               ) : (
                 <div className="space-y-4">
                   <h2 className="text-lg font-bold">Confirm and create</h2>
-                  <dl className="divide-y divide-line text-sm">{[["Name", draft.name], ["Symbol", draft.symbol], ["Supply", supplyText], ["Recipient", wallet.address ? short(wallet.address, 6) : "Connect a wallet"], ["Created by", FACTORY_ADDRESS ? `GHOSTBYTE contract ${short(FACTORY_ADDRESS)}` : "Your wallet, directly"], ["Network", "Robinhood Chain Testnet"]].map(([k, v]) => <div key={k} className="flex justify-between gap-4 py-2"><dt className="text-mute">{k}</dt><dd className="min-w-0 text-right font-mono break-words">{v}</dd></div>)}</dl>
-                  <label className="flex gap-3 text-sm"><input type="checkbox" className="mt-1 accent-[#03fadb]" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />I checked these details. This cannot be undone, and it costs a small fee in testnet ETH.</label>
+                  <dl className="divide-y divide-line text-sm">{[["Name", draft.name], ["Symbol", draft.symbol], ["Supply", supplyText], ["Recipient", wallet.address ? short(wallet.address, 6) : "Connect a wallet"], ["Created by", FACTORY_ADDRESS ? `GHOSTBYTE contract ${short(FACTORY_ADDRESS)}` : "Your wallet, directly"], ["Network", "Robinhood Chain mainnet"]].map(([k, v]) => <div key={k} className="flex justify-between gap-4 py-2"><dt className="text-mute">{k}</dt><dd className="min-w-0 text-right font-mono break-words">{v}</dd></div>)}</dl>
+                  <label className="flex gap-3 text-sm"><input type="checkbox" className="mt-1 accent-[#03fadb]" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />I checked these details. This cannot be undone, and it costs a small network fee in real ETH.</label>
                   {pending && <p className="text-xs break-all text-mute">Sent, waiting for the network: <a className="underline" href={`${EXPLORER}/tx/${pending}`} target="_blank" rel="noreferrer">{pending}</a></p>}
                   <div className="flex justify-between gap-3">
                     <Button variant="ghost" disabled={!!busy || !!pending} onClick={() => go(2)}><ArrowLeft className="size-4" />Back</Button>

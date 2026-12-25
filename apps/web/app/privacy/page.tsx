@@ -6,7 +6,7 @@ export default function Privacy() {
   return (
     <LegalPage
       title="Privacy Policy"
-      intro="GHOSTBYTE is a non-custodial testnet application. It never asks for a private key or seed phrase."
+      intro="GHOSTBYTE is a non-custodial application on Robinhood Chain. It never asks for a private key or seed phrase."
       sections={[
         { title: "Kept in your browser", body: [
           "Your launch history, the in-page watchlist and alerts, and unverified mission and lesson progress are kept in this browser's local storage.",

@@ -1,11 +1,11 @@
 # User guide
 
-GHOSTBYTE helps you create tokens and check them for warning signs. It runs on **Robinhood Chain Testnet**, a practice network, so tokens and ETH here have no real value. It has not had a professional audit.
+GHOSTBYTE helps you create tokens and check them for warning signs. It runs on **Robinhood Chain mainnet** (chain ID 4663), where ETH is real and tokens can be bought and sold. It has not had a professional audit, so do not commit more than you can afford to lose.
 
 ## Before you start
 
 - A crypto wallet, such as a browser wallet.
-- Free testnet ETH from the [faucet](https://faucet.testnet.chain.robinhood.com). You need it to pay the small network fee.
+- ETH on Robinhood Chain to pay the small network fee. Move it there through the [bridge](https://docs.robinhood.com/chain/bridging); the gas token on this network is ETH.
 
 Never share your private key or recovery words. GHOSTBYTE will not ask for them.
 
@@ -13,7 +13,7 @@ Never share your private key or recovery words. GHOSTBYTE will not ask for them.
 
 1. Open **Launch** and describe your token, or fill in the details yourself.
 2. Read the estimated fee and the safety check.
-3. Connect your wallet and choose Robinhood Chain Testnet.
+3. Connect your wallet and choose Robinhood Chain. If your wallet does not know the network yet, the site offers to add it for you.
 4. Check the details, then confirm in your wallet. This cannot be undone.
 
 ## Check a token

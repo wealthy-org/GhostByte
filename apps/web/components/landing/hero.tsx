@@ -10,8 +10,8 @@ import { Decode } from "@ghostbyte/ui/decode";
 import { Button } from "@ghostbyte/ui/ui";
 import { ByteLens } from "./byte-lens";
 
-// Robinhood testnet faucet stock tokens, offered as one-tap examples.
-const SAMPLES = [["TSLA", "0xC9f9c86933092BbbfFF3CCb4b105A4A94bf3Bd4E"], ["AMZN", "0x5884aD2f920c162CFBbACc88C9C51AA75eC09E02"], ["NFLX", "0x3b8262A63d25f0477c4DDE23F83cfe22Cb768C93"]];
+// Official Robinhood stock tokens on mainnet, offered as one-tap examples.
+const SAMPLES = [["TSLA", "0x322F0929c4625eD5bAd873c95208D54E1c003b2d"], ["AMZN", "0x12f190a9F9d7D37a250758b26824B97CE941bF54"], ["NVDA", "0xd0601CE157Db5bdC3162BbaC2a2C8aF5320D9EEC"]];
 
 export function Hero() {
   const router = useRouter();
@@ -27,7 +27,7 @@ export function Hero() {
       <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_top,var(--color-ink)_52%,transparent_80%)] lg:bg-[linear-gradient(to_right,var(--color-ink)_38%,transparent_70%)]" />
       <motion.div style={{ y, opacity: fade }} className="pointer-events-none relative mx-auto w-full max-w-7xl px-5 pt-[34svh] pb-10 lg:py-16">
         <div className="pointer-events-auto max-w-2xl">
-          <p className="flex items-center gap-2 font-mono text-xs text-mute"><RobinhoodLogo size={16} />Robinhood Chain Testnet<span className="size-1.5 animate-pulse rounded-full bg-neon" /></p>
+          <p className="flex items-center gap-2 font-mono text-xs text-mute"><RobinhoodLogo size={16} />Robinhood Chain mainnet<span className="size-1.5 animate-pulse rounded-full bg-neon" /></p>
           <h1 className="mt-4 text-[13vw] leading-[.92] font-bold uppercase sm:text-7xl xl:text-8xl">
             <span className="block"><Decode text="See the" delay={1100} /></span>
             <span className="block text-neon [text-shadow:0_0_40px_rgb(3_250_219/.45)]"><Decode text="ghost in" delay={1250} /></span>

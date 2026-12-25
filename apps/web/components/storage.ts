@@ -53,6 +53,6 @@ export function missions(a: Activity) {
     { id: "simulate", title: "Estimate deployment gas", xp: 100, done: !!a.simulate, href: "/app/simulator" },
     { id: "watch", title: "Add a token to your watchlist", xp: 50, done: !!a.watch, href: "/app/alerts" },
     { id: "lesson", title: "Pass an Academy lesson", xp: 150, done: !!a.lessons?.length, href: "/app/academy" },
-    { id: "launch", title: "Launch a testnet token", xp: 300, done: !!a.launch, href: "/app/launch" },
+    { id: "launch", title: "Launch a token", xp: 300, done: !!a.launch, href: "/app/launch" },
   ];
 }
