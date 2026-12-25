@@ -2,7 +2,7 @@
   "chainId": 4663,
   "tokenFactory": "",
   "deployBlock": 0,
-  "vestingVault": "",
-  "logoRegistry": "",
-  "communityFactory": ""
+  "vestingVault": "0xdd282b44902ad434ff033bbe7c9f0069df9ea0bb",
+  "logoRegistry": "0x492956cca04123ab17cb4405afc4556ae7a3deb1",
+  "communityFactory": "0x0dc9e35f7d7a8f93a903e81d30aa27956ada4413"
 }
