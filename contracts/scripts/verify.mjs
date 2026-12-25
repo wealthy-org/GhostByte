@@ -25,8 +25,11 @@ const cloudflareHint =
   `Point EXPLORER_API_URL at a Blockscout endpoint that accepts server-side calls, or verify by hand\n` +
   `in a browser at ${EXPLORER_URL}/address/${address}?tab=contract`;
 
+const apiKey = process.env.EXPLORER_API_KEY;
+const withKey = (url) => (apiKey ? `${url}${url.includes("?") ? "&" : "?"}apikey=${encodeURIComponent(apiKey)}` : url);
+
 const isVerified = async () => {
-  const res = await fetch(`${explorerApi}/smart-contracts/${address}`, { signal: AbortSignal.timeout(20_000) });
+  const res = await fetch(withKey(`${explorerApi}/smart-contracts/${address}`), { signal: AbortSignal.timeout(20_000) });
   return res.ok && (await res.json()).is_verified === true;
 };
 
@@ -42,7 +45,7 @@ form.append("license_type", "mit");
 form.append("autodetect_constructor_args", "true");
 form.append("files[0]", new Blob([JSON.stringify(compileContracts().input)], { type: "application/json" }), "input.json");
 
-const res = await fetch(`${explorerApi}/smart-contracts/${address}/verification/via/standard-input`, { method: "POST", body: form, signal: AbortSignal.timeout(60_000) });
+const res = await fetch(withKey(`${explorerApi}/smart-contracts/${address}/verification/via/standard-input`), { method: "POST", body: form, signal: AbortSignal.timeout(60_000) });
 if (!res.ok) {
   const detail = (await res.text()).slice(0, 500);
   fail(`The explorer rejected the request (${res.status}): ${detail}${res.status === 403 || res.status === 503 ? cloudflareHint : ""}`);

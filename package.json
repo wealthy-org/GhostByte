@@ -15,6 +15,7 @@
     "contracts:deploy": "pnpm --filter @ghostbyte/contracts run deploy",
     "alerts:worker": "pnpm --filter @ghostbyte/alerts worker",
     "contracts:deploy-modules": "pnpm --filter @ghostbyte/contracts deploy-modules",
+    "contracts:deploy-mainnet": "node contracts/scripts/deploy-mainnet.mjs",
     "contracts:verify": "pnpm --filter @ghostbyte/contracts run verify"
   },
   "devDependencies": {
