@@ -4,8 +4,10 @@ export type Transfer = { from: string; to: string; value: bigint; block: bigint 
 
 /** A transfer of at least this part of the total supply counts as large. */
 export const LARGE_BPS = 500n;
-const CHUNK = 9_000n;
-const MAX_CHUNKS = 10n;
+// The public RPC answers up to 100,000 blocks per eth_getLogs. One request keeps the
+// window the same without tripping the rate limit (HTTP 429).
+const CHUNK = 90_000n;
+const MAX_CHUNKS = 1n;
 const event = parseAbiItem("event Transfer(address indexed from, address indexed to, uint256 value)");
 
 /** Large transfers in the block range, biggest first. Very old blocks are skipped to stay quick. */

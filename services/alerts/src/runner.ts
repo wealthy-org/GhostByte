@@ -69,9 +69,11 @@ export async function runAlerts({ store, telegram, scan, siteUrl, transfers, lim
       await store.markChecked(watch.wallet, watch.token, next);
       result.checked++;
     } catch (error) {
+      // An address without contract code (for example an old test address) cannot be checked, so it is not a failure.
+      const noContract = /No contract code/.test((error as Error).message);
+      if (!noContract) result.failed++;
       // The old snapshot stays, so the change is reported on a later pass.
-      result.failed++;
-      console.error("Alert check failed:", watch.token, (error as Error).message);
+      console.error(noContract ? "Alert skipped, no contract:" : "Alert check failed:", watch.token, (error as Error).message);
       await store.markChecked(watch.wallet, watch.token).catch(() => {});
     }
   }
