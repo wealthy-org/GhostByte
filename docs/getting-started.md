@@ -39,6 +39,23 @@ These are the GHOSTBYTE contracts on chain 4663. The site reads them from the `N
 
 Check the source status of each contract on its explorer page before you rely on it.
 
+## Legacy testnet contracts (reference only)
+
+GHOSTBYTE ran on the Robinhood Chain testnet (chain ID 46630) before the mainnet launch. The app no longer uses these addresses. They are listed here only so that earlier launches and transactions can be traced.
+
+| Item | Address | Explorer |
+|---|---|---|
+| TokenFactory (testnet) | `0xC7682B41cD10355D54394934130C650417294E17` (deployed in block 167879335) | [View](https://explorer.testnet.chain.robinhood.com/address/0xc7682b41cd10355d54394934130c650417294e17?tab=contract) |
+| VestingVault (testnet) | `0x8925caad31c3a1ef66e41b7988a1d2b43bb382e9` | [View](https://explorer.testnet.chain.robinhood.com/address/0x8925caad31c3a1ef66e41b7988a1d2b43bb382e9) |
+| LogoRegistry (testnet) | `0x879749bc2d2659fcec40bdd68ac2a97013e0fbe7` | [View](https://explorer.testnet.chain.robinhood.com/address/0x879749bc2d2659fcec40bdd68ac2a97013e0fbe7) |
+| CommunityFactory (testnet) | `0x1f5e66fd1842c687e6aae0302fda0051a1942f14` | [View](https://explorer.testnet.chain.robinhood.com/address/0x1f5e66fd1842c687e6aae0302fda0051a1942f14) |
+| Launch transaction | `0x6a3850bf630b0a5c28e3c38f1eff9eed022c13a3b4bf46bf5b90160fe533f9cf` | [View](https://explorer.testnet.chain.robinhood.com/tx/0x6a3850bf630b0a5c28e3c38f1eff9eed022c13a3b4bf46bf5b90160fe533f9cf) |
+| Example token | `0x155bc06240dE046112e86C63a35f8b954AF32Ea2` | [View](https://explorer.testnet.chain.robinhood.com/token/0x155bc06240dE046112e86C63a35f8b954AF32Ea2) |
+| Example token | `0xd6375Ea920BA2609b4bEC14dBdeA57697e30EC32` | [View](https://explorer.testnet.chain.robinhood.com/token/0xd6375Ea920BA2609b4bEC14dBdeA57697e30EC32) |
+| Contract (purpose not recorded in the repo) | `0xcb6a7ed6d0b09ef03ce541707e8c9a56be433678` | [View](https://explorer.testnet.chain.robinhood.com/address/0xcb6a7ed6d0b09ef03ce541707e8c9a56be433678?tab=contract) |
+
+Do not send real funds to these addresses. Do not use them in new launches.
+
 ## Deploy the contracts
 
 Deploying spends real ETH and the result cannot be undone. Use a dedicated deployer wallet that holds only the ETH it needs.
