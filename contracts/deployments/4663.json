@@ -1,8 +1,8 @@
 {
   "chainId": 4663,
-  "tokenFactory": "0xa0fe411c9a3abe9ab57b2fd28d4b27074021f5c6",
-  "deployBlock": 146384352,
-  "vestingVault": "0x414f5d31d25339e5fd42b9a175414273ac86c3f5",
-  "logoRegistry": "0x627612001e9ae52941330d741f7e395c46ec853b",
-  "communityFactory": "0xde64266ebb1bed60dd6c499560bc1c05cdfacac1"
+  "tokenFactory": "",
+  "deployBlock": 0,
+  "vestingVault": "",
+  "logoRegistry": "",
+  "communityFactory": ""
 }

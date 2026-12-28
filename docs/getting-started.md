@@ -26,27 +26,36 @@ The web app runs on port 3000 and the API on port 4000. The browser only talks t
 4. Confirm the details, then sign.
 5. Open the new token in **AI Scanner**.
 
-## Deploy the factory
+## Contracts on Robinhood Chain mainnet
 
-Deploying the factory is optional. It is required for launches to appear in Radar.
+These are the GHOSTBYTE contracts on chain 4663. The site reads them from the `NEXT_PUBLIC_*` environment variables. The same addresses are recorded in `contracts/deployments/4663.json`.
+
+| Contract | Address | What it does | Explorer |
+|---|---|---|---|
+| TokenFactory | `0xa0fe411c9a3abe9ab57b2fd28d4b27074021f5c6` | Creates tokens for Launch and Radar. Deployed in block 146384352. | [View](https://robinhoodchain.blockscout.com/address/0xa0fe411c9a3abe9ab57b2fd28d4b27074021f5c6) |
+| LogoRegistry | `0x627612001e9ae52941330d741f7e395c46ec853b` | Stores token logos on-chain. | [View](https://robinhoodchain.blockscout.com/address/0x627612001e9ae52941330d741f7e395c46ec853b) |
+| VestingVault | `0x414f5d31d25339e5fd42b9a175414273ac86c3f5` | Locks team tokens on a schedule. | [View](https://robinhoodchain.blockscout.com/address/0x414f5d31d25339e5fd42b9a175414273ac86c3f5) |
+| CommunityFactory | `0xde64266ebb1bed60dd6c499560bc1c05cdfacac1` | Creates staking and voting communities. | [View](https://robinhoodchain.blockscout.com/address/0xde64266ebb1bed60dd6c499560bc1c05cdfacac1) |
+
+Check the source status of each contract on its explorer page before you rely on it.
+
+## Deploy the contracts
+
+Deploying spends real ETH and the result cannot be undone. Use a dedicated deployer wallet that holds only the ETH it needs.
 
 ```bash
-# add DEPLOYER_PRIVATE_KEY=0x... to .env first, then:
-CONFIRM_MAINNET=yes pnpm contracts:deploy
-pnpm build
+# Keep the key in a file outside the repository, for example C:\keys\deployer.key
+CONFIRM_MAINNET=yes DEPLOYER_KEY_FILE=/path/outside/repo/deployer.key pnpm contracts:deploy-mainnet
 ```
 
-The script refuses to run without `CONFIRM_MAINNET=yes`, because it spends real ETH and the result cannot be undone. Use a dedicated deployer wallet holding a small amount of ETH, not your personal wallet.
+The script checks the chain ID, compiles, deploys the four contracts, verifies each one on the explorer, and records the addresses. It stops at the first failure.
 
-Then publish the source on the explorer:
+- It refuses to run without `CONFIRM_MAINNET=yes`.
+- It refuses to run if addresses are already recorded. Use `--fresh` only when you intend to replace them. The live site keeps using the old addresses until its environment variables are changed.
+- To verify and print the summary without sending any transaction, run `pnpm contracts:deploy-mainnet --verify-only`.
+- Verification needs `EXPLORER_API_URL` and `EXPLORER_API_KEY` in `.env`, because the public explorer blocks server-side requests.
 
-```bash
-pnpm contracts:verify
-```
-
-To verify a launched token, run `pnpm contracts:verify 0xTokenAddress FixedSupplyToken`.
-
-The address is saved to `contracts/deployments/4663.json`. Commit that file.
+After a deploy, set the four `NEXT_PUBLIC_*` addresses above in your hosting environment, redeploy, and commit `contracts/deployments/4663.json`.
 
 ## Database (optional)
 
